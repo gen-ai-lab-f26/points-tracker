@@ -14,6 +14,7 @@ const CFG = {
   ROUTE_CACHE_HOURS: 24,      // reuse a finished route result this fresh
   SEARCH_WINDOW: 'in:inbox newer_than:2d',
   MUSE_INBOX: 'aiagentforevan@gmail.com',
+  DEDUPE_DAYS: 14,            // skip a deal already seen in this many days
 };
 
 const TABS = {
@@ -147,6 +148,15 @@ function ingest() {
     const done = new Set(rows_('Processed').map(r => String(r.message_id)));
     const threads = GmailApp.search(CFG.SEARCH_WINDOW, 0, 100);
     const newDeals = [];
+    const cutoff = Date.now() - CFG.DEDUPE_DAYS * 86400000;
+    const seen = new Set(rows_('Deals').filter(d => new Date(d.received_at).getTime() > cutoff).map(dealKey_));
+    const addDeal = deal => {
+      const k = dealKey_(deal);
+      if (seen.has(k)) return;           // same deal already in the feed (other source / repost)
+      seen.add(k);
+      append_('Deals', deal);
+      newDeals.push(deal);
+    };
 
     threads.forEach(th => th.getMessages().forEach(msg => {
       const id = msg.getId();
@@ -159,9 +169,9 @@ function ingest() {
       } else if (/\[ROUTE RESULT\s*#?([\w-]+)\]/i.test(subject)) {
         handleRouteResult_(subject.match(/\[ROUTE RESULT\s*#?([\w-]+)\]/i)[1], body);
       } else if (/\[DEAL\]/i.test(subject)) {
-        const deal = parseDeal_(body, id, msg.getDate());
-        append_('Deals', deal);
-        newDeals.push(deal);
+        addDeal(parseDeal_(body, id, msg.getDate()));
+      } else if (INSTINCT_RE.test(subject)) {
+        addDeal(parseInstinct_(subject, body, id, msg.getDate()));
       } else {
         // newsletters / tool alerts: keep raw for later parsing
         append_('Inbox', {
@@ -212,6 +222,71 @@ function parseDeal_(body, messageId, date) {
     summary: clean_(f['summary']),
     message_id: messageId,
   };
+}
+
+// Instinct emails: subject "<Category>: <headline>", body = summary line, bullet key terms, source link.
+const INSTINCT_RE = /^\s*(Transfer bonus|Card offer|Flight deal|Award deal)\s*:\s*(.+)$/i;
+
+function parseInstinct_(subject, body, messageId, date) {
+  const m = subject.match(INSTINCT_RE);
+  const type = m[1].toLowerCase();
+  const headline = m[2].trim();
+  const lines = body.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const f = parseFields_(lines.map(l => l.replace(/^[-•*]\s*/, '')).join('\n'));
+  const get = (...keys) => { for (const k of keys) if (f[k]) return f[k]; return ''; };
+  const text = headline + ' ' + body;
+
+  const link = (body.match(/https?:\/\/\S+/) || [''])[0];
+  const summary = lines.find(l => !/^[-•*]/.test(l) && !/^https?:/.test(l) && !/:\s*$/.test(l)) || headline;
+
+  let origin = '', destination = '';
+  const route = get('route', 'flight', 'flights');
+  const rm = (route || headline).match(/([A-Za-z .\/()]+?)\s*(?:→|->|–|—| to )\s*([A-Za-z .\/()]+?)(?:\s+(?:for|from|in|on|\$|,)|$)/);
+  if (type !== 'transfer bonus' && type !== 'card offer' && rm) { origin = rm[1].trim(); destination = rm[2].trim(); }
+
+  let program = get('program', 'partner', 'airline');
+  if (!program && type === 'transfer bonus') {
+    const pm = headline.match(/ to (.+?)(?:\s*\(|,|$)/i);
+    program = pm ? pm[1].trim() : '';
+  }
+  const bonus = get('bonus %', 'percent', 'bonus') || ((headline.match(/(\d{1,3})\s*%/) || [])[1] || '');
+  const cur = currencyOf_(get('transfer from', 'from', 'bank') || headline);
+  const pts = get('points', 'miles', 'points cost', 'award price') ||
+    ((text.match(/([\d,.]+\s*k?)\s*(?:miles|points|avios)/i) || [])[1] || '');
+  const cash = get('price', 'fare', 'cash price') || ((headline.match(/\$\s?[\d,]+/) || [''])[0]);
+
+  return {
+    id: 'D' + Utilities.getUuid().slice(0, 8),
+    received_at: date,
+    type,
+    program: type === 'card offer' ? (get('card') || headline) : program,
+    transfer_from: type === 'transfer bonus' ? (cur || '') : '',
+    bonus_pct: type === 'transfer bonus' ? String(bonus).replace(/[^\d]/g, '') + (bonus ? '%' : '') : get('bonus'),
+    origin, destination,
+    cabin: get('cabin', 'class'),
+    points_cost: type === 'award deal' ? pts : '',
+    cash_price: type === 'flight deal' ? cash : (type === 'card offer' ? get('annual fee') && `AF ${get('annual fee')}` : ''),
+    taxes_fees: get('taxes', 'taxes/fees', 'fees'),
+    travel_dates: get('dates', 'travel dates', 'travel'),
+    expires: get('expires', 'expiry', 'ends', 'deadline', 'end date'),
+    source: 'Instinct · ' + link,
+    posted_at: '',
+    summary: type === 'card offer' && get('spend') ? `${summary} (spend ${get('spend')})` : summary,
+    message_id: messageId,
+  };
+}
+
+/** Same deal from two sources (or a repost) gets the same key. */
+function dealKey_(d) {
+  const n = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const t = String(d.type || '').toLowerCase();
+  if (/transfer/.test(t)) {
+    return ['tb', currencyOf_(d.transfer_from) || n(d.transfer_from), airlineOf_(d.program) || n(d.program), num_(d.bonus_pct)].join('|');
+  }
+  if (d.origin && d.destination) {
+    return ['rt', n(d.origin).slice(0, 12), n(d.destination).slice(0, 12), num_(d.points_cost) || num_(d.cash_price) || ''].join('|');
+  }
+  return ['h', t, n(d.summary || d.program).slice(0, 60)].join('|');
 }
 
 function handleRouteResult_(reqId, body) {
