@@ -1,45 +1,47 @@
-# [Product name]
+# Points Tracker
 
 <!-- This file is your Product Page. Replace everything in [brackets] with your own words.
-     Your page updates about a minute after you commit. Never put an API key here: this page is public. -->
+Your page updates about a minute after you commit. Never put an API key here: this page is public. -->
 
-[One sentence: who it's for, and the job it does for them.]
+For NYC travelers with credit card points: a deal feed and alerts that only show the flight deals you can actually book with the cards and miles you have, with the points math done for you.
 
-[See it work](#see-it-work) · [Try it](https://example.com) · [Code](https://github.com/gen-ai-lab-f26/your-repo)
+[See it work](#see-it-work) · [Try it](https://points-tracker-ivory.vercel.app) · [Code](https://github.com/gen-ai-lab-f26/points-tracker)
 
 ## Who it's for
 
-**The person:** [A real person or group you can test with before December 8.]
+**The person:** NYC-based students and young professionals with transferable-points cards (Amex, Chase, Citi, Capital One, Bilt) who want to use them for flights but don't follow points blogs and deal accounts daily.
 
-**Today:** [How they do this job now, and what is slow, manual or broken about it.]
+**Today:** They follow Instagram deal accounts and newsletters, see transfer bonuses and award sales late, then work out by hand which card transfers to which airline, at what ratio, and whether they have enough.
 
-**With [product name]:** [What changes for them in one sitting.]
+**With Points Tracker:** They set up a profile once. Every new deal is matched against their cards, miles, airports and destinations, ranked, and shown with the math ("20,000 Amex → 28,000 Avios with the 40% bonus; short 5,000"). The best matches arrive by email.
 
 ## See it work
 
 ![Replace demo.png with a screenshot or GIF of your product running on a real case](demo.png)
 
-[Watch our 90-second demo video](https://example.com) (add the link before December 8)
+[Watch our 90-second demo video](https://example.com) [add the link before December 8]
 
 ## How it works
 
-1. [What goes in]
-2. [What the AI does]
-3. [What code checks, where a model on its own would slip]
-4. [Where a person reviews or approves]
-5. [What comes out]
+1. **In:** the user's profile (cards, balances, airline miles, home airports, ranked destinations), plus deals from Instagram deal accounts and points newsletters, all collected in one Gmail inbox.
+2. **AI:** an agent (Muse) reads new Instagram posts and newsletters, extracts each deal into a fixed format, and runs award searches for routes users request.
+3. **Code checks:** a Google Apps Script parses those emails into a Google Sheet and scores every deal per user: destination priority, home airport, and how many miles they can reach using a card-to-airline transfer-partner table with real ratios. The model never does the points math.
+4. **Person:** the app never transfers points or books. The user decides and acts on the bank's and airline's own sites.
+5. **Out:** a ranked feed on the website, instant email alerts for high-value matches, and route-search results.
 
 ## Evidence
 
-Baseline: [doing it by hand, or a plain AI chat]. The full log is in [TEST_LOG.md](https://github.com/gen-ai-lab-f26/your-repo/blob/main/TEST_LOG.md).
+Baseline: [a plain AI chat given the same profile and deal]. The full log is in [TEST_LOG.md](https://github.com/gen-ai-lab-f26/points-tracker/blob/main/TEST_LOG.md).
 
-| Check | Baseline | [Product name] |
+| Check | Baseline | Points Tracker |
 | --- | --- | --- |
-| [Check 1] | [Pass or fail] | [Pass or fail] |
-| [Check 2] | [Pass or fail] | [Pass or fail] |
-| [Check 3] | [Pass or fail] | [Pass or fail] |
-| [Check 4] | [Pass or fail] | [Pass or fail] |
-| [Check 5, meant to break it] | [Pass or fail] | [Pass or fail] |
+| 40% Amex → Iberia bonus: value for this user | [Pass or fail] | Pass |
+| AA JFK→Tokyo award: reachable via Citi, short 5,000 | [Pass or fail] | Pass |
+| Qatar award: combines Amex + Citi + Avios held | [Pass or fail] | Pass |
+| Delta to an unpicked destination: feed only, no alert | [Pass or fail] | Pass |
+| Meant to break it: look-alike text ("Panama" vs "ANA") | [Pass or fail] | Pass |
+
+Checks use synthetic deals and a synthetic profile. On real data, 30 deals from 123 Instagram posts flowed into the live feed, and 22 non-deal emails produced 0 false deals.
 
 ### Outside testers
 
@@ -47,13 +49,13 @@ Baseline: [doing it by hand, or a plain AI chat]. The full log is in [TEST_LOG.m
 
 ### What broke, and what we changed
 
-[One real failure, how you found it, and the fix.]
+No deals reached the app at first: the agent's emails to our intake inbox were each waiting for a manual approval. We found it because the feed and the Deals sheet were empty while other mail arrived normally. We gave the agent standing permission to send to that one address, backfilled 5 days of posts, and 30 deals appeared in the feed within one ingestion cycle.
 
 ## What it costs
 
-**Per run:** [$0.00], measured by [how you measured it].
+**Per run:** $0.00, because every part runs on a free tier (Vercel Hobby, Google Apps Script, Sheets and Gmail, Muse, free award-search accounts) and no paid model API is called.
 
-**At 50 users:** [Your estimate for a week of real use.]
+**At 50 users:** $0 in fees, but we would hit free-tier limits first: about 100 alert emails a day from a personal Google account, and one agent account handling every route search.
 
 ## Our call
 
@@ -73,10 +75,12 @@ Baseline: [doing it by hand, or a plain AI chat]. The full log is in [TEST_LOG.m
 
 ### Final demo · December 8
 
-[What shipped, and what you would do next.]
+Shipped: onboarding (cards, airline miles, airports, ranked destinations), a ranked deal feed with transfer math, email alerts, route search relayed to an agent, Instagram and newsletter ingestion, and auto-deploy from GitHub for both the site and the backend. Next: [what you would do next].
 
 ## Who did what
 
-[Name: what they owned. One line each.]
+Evan Hitchcock: [what he owned]
 
-Models and tools used: [List them.]
+Mustafa Mozawalla: [what he owned]
+
+Models and tools used: Claude (build assistant), Muse (agent: Instagram watch, newsletter parsing, route searches), Instinct (agent), Next.js on Vercel, Google Apps Script + Sheets + Gmail, PointsYeah, AwardTool and Going (free tiers), GitHub Actions.
