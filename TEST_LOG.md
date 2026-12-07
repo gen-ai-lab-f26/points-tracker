@@ -48,7 +48,7 @@ Inputs are **synthetic** deals run against a **synthetic** profile (20,000 Amex,
 
 - **What broke:** A route search went through four hand-offs: the backend emailed the agent, the agent checked its inbox every 15 minutes, searched AwardTool in a browser, emailed the result back, and our ingestion read it on its 5-minute cycle. A tester-style run (JFK → LAX, Jan 12) sat at "searching…" with the page promising 30–60 minutes.
 - **How we found it:** Running a search on the live site ourselves; the wait was the whole experience.
-- **What we changed:** The site now calls PointsYeah's free, no-login search preview directly from our server and shows the 3 cheapest cached options at once, with the transfer banks and a link to the dates. The result is written to the sheet after the answer is sent, so history and the 24-hour cache still work. The agent stays as the fallback when the preview is busy (it answered "busy" once in testing).
+- **What we changed:** The site now calls PointsYeah's free, no-login search preview directly from our server and shows the top 3 cached results at once, with the transfer banks and a link to the dates. The result is written to the sheet after the answer is sent, so history and the 24-hour cache still work. The agent stays as the fallback when the preview is busy (it answered "busy" once in testing).
 - **How we checked the fix:** JFK → LAX came back in 4.8 s; after moving the sheet write behind the answer, JFK → Bangkok came back in 0.4 s.
 
 **Transfer bonuses showed impossible math.**
