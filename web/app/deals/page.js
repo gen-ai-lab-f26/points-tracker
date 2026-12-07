@@ -46,6 +46,7 @@ export default function Deals() {
   const [all, setAll] = useState(false);
   const [deals, setDeals] = useState(null);
   const [err, setErr] = useState('');
+  const [tab, setTab] = useState('flights');
 
   useEffect(() => { setE(getEmail()); }, []);
   useEffect(() => {
@@ -142,21 +143,26 @@ export default function Deals() {
       {!deals && !err && <p className="muted">Loading…</p>}
       {deals && deals.length === 0 && <div className="card muted">No matching deals yet. Try "Show all deals", or <Link href="/route" style={{ color: 'var(--accent)' }}>search a route</Link>.</div>}
 
-      {deals && deals.length > 0 && (
-        <nav className="deal-tabs" aria-label="Deal types">
-          {GROUPS.map(g => { const n = deals.filter(d => groupOf(d) === g.id).length; return n ? <a key={g.id} href={'#' + g.id}>{g.title} <span className="muted">{n}</span></a> : null; })}
-        </nav>
-      )}
-      {deals && GROUPS.map(g => {
-        const list = deals.filter(d => groupOf(d) === g.id);
-        if (!list.length) return null;
-        return (
-          <section key={g.id} id={g.id} className="deal-group">
-            <div className="deal-group__head"><h2>{g.title}</h2><span className="muted">{g.note} · {list.length}</span></div>
+      {deals && deals.length > 0 && (() => {
+        const counts = Object.fromEntries(GROUPS.map(g => [g.id, deals.filter(d => groupOf(d) === g.id).length]));
+        const active = counts[tab] ? tab : (GROUPS.find(g => counts[g.id]) || GROUPS[0]).id;
+        const g = GROUPS.find(x => x.id === active);
+        const list = deals.filter(d => groupOf(d) === active);
+        return (<>
+          <div className="deal-tabs" role="tablist" aria-label="Deal types">
+            {GROUPS.filter(x => counts[x.id]).map(x => (
+              <button key={x.id} type="button" role="tab" aria-selected={x.id === active}
+                className={'deal-tab' + (x.id === active ? ' is-on' : '')} onClick={() => setTab(x.id)}>
+                {x.title} <span className="deal-tab__n">{counts[x.id]}</span>
+              </button>
+            ))}
+          </div>
+          <section className="deal-group" role="tabpanel" aria-label={g.title}>
+            <p className="muted deal-group__note">{g.note}</p>
             {list.map(renderCard)}
           </section>
-        );
-      })}
+        </>);
+      })()}
     </div>
   );
 }
