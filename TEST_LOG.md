@@ -6,10 +6,12 @@ Log as you go. A check you ran beats a check you planned. Never invent a result,
 
 *The easy option your product has to beat: doing it by hand, or pasting it into a plain AI chat.*
 
-- **Baseline we used:** A plain AI chat given the same profile and deal as text. [Not run yet: paste the prompt below with each check's deal into the chat and record the answer.]
-- **Model or tool:** [e.g. Claude / ChatGPT, model name]
+- **Baseline we used:** A plain AI chat given the same profile and deal as text. Run on 2026-12-07: each check's deal went into the prompt below, one fresh chat per check.
+- **Model or tool:** ChatGPT at chatgpt.com, logged out, default model (no model name is shown when logged out). Our browser agent pasted the prompts in.
 
 Baseline prompt: "I have 20,000 Amex Membership Rewards, 30,000 Citi ThankYou and 5,000 Avios. I live in NYC and want to go to Tokyo (top priority) and Doha. Here's a deal: <deal>. Can I use it, how many miles can I get in that program, and am I short?"
+
+**What the baseline showed:** With the profile and the deal typed in, ChatGPT got the points math right on all five checks. The differences were elsewhere. It has to be handed the profile and the deal every time. It answers with long multi-section replies that end in follow-up questions, not a verdict. It treated the Miami to Panama City deal as usable without noting that it does not leave from a home airport. It also raised one thing we do not model: no-annual-fee Citi cards transfer at 0.7:1, not 1:1.
 
 ## 2. Checks (at least five, one meant to break it)
 
@@ -17,11 +19,11 @@ Inputs are **synthetic** deals run against a **synthetic** profile (20,000 Amex,
 
 | # | Check | Input | Baseline result | Our result | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Transfer bonus you can use | 40% Amex → Iberia Avios | [not run] | Pass: "Act now", 20,000 Amex → 28,000 Avios with bonus, + Citi + Avios held = 63,000 | |
-| 2 | Award on #1 destination from your airport | AA JFK→Tokyo HND, 35,000 | [not run] | Pass: reachable via Citi (AA's only card partner), 30,000, "short 5,000" | Real-world price for Jan 7, 2027 found by Muse via AwardTool: 35,000 + $5.60 |
-| 3 | Combines every card that reaches the airline | Qatar JFK→Doha, 70,000 | [not run] | Pass: Amex + Citi + Avios held = 55,000, "short 15,000" | |
-| 4 | Low priority when not a picked destination | Delta to Paris, 30,000 | [not run] | Pass: score 20 (feed only, no alert), reachable via Amex, "short 10,000" | |
-| 5 | Meant to break it: irrelevant deal with look-alike text | Copa, Miami→Panama City ("Panama" contains "ANA") | [not run] | Pass: score 0, not matched to ANA | Short program names like "ANA" are matched as whole words only |
+| 1 | Transfer bonus you can use | 40% Amex → Iberia Avios | Same math: 28,000 Avios from the bonus, 63,000 with Citi and held Avios. Long answer, no act-now verdict | Pass: "Act now", 20,000 Amex → 28,000 Avios with bonus, + Citi + Avios held = 63,000 | |
+| 2 | Award on #1 destination from your airport | AA JFK→Tokyo HND, 35,000 | Same: only Citi reaches AA, 30,000, short 5,000. Added that no-fee Citi cards transfer at 0.7:1 (short 14,000) | Pass: reachable via Citi (AA's only card partner), 30,000, "short 5,000" | Real-world price for Jan 7, 2027 found by Muse via AwardTool: 35,000 + $5.60 |
+| 3 | Combines every card that reaches the airline | Qatar JFK→Doha, 70,000 | Same: 55,000, short 15,000 at 1:1. Same 0.7:1 caveat (46,000, short 24,000) | Pass: Amex + Citi + Avios held = 55,000, "short 15,000" | |
+| 4 | Low priority when not a picked destination | Delta to Paris, 30,000 | Same: only Amex reaches Delta, 20,000, short 10,000. Also said Paris should wait behind Tokyo and Doha | Pass: score 20 (feed only, no alert), reachable via Amex, "short 10,000" | |
+| 5 | Meant to break it: irrelevant deal with look-alike text | Copa, Miami→Panama City ("Panama" contains "ANA") | No ANA mix-up. Treated the deal as usable (Citi to Copa, enough miles) and advised against it, but did not flag the Miami origin | Pass: score 0, not matched to ANA | Short program names like "ANA" are matched as whole words only |
 
 **Real-data checks (2026-12-07):**
 
