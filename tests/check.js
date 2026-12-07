@@ -1,0 +1,42 @@
+// Runs the deal matcher from apps-script/Code.gs on fixed inputs and checks the results.
+// Run from the repo root: node tests/check.js
+const fs = require('fs');
+const path = require('path');
+const src = fs.readFileSync(path.join(__dirname, '..', 'apps-script', 'Code.gs'), 'utf8');
+global.Utilities = { getUuid: () => 'test0000-0000' };
+const { parseDeal_, scoreDeal_, parseProfile_ } = new Function(src + '; return { parseDeal_, scoreDeal_, parseProfile_ };')();
+
+const profile = parseProfile_({
+  email: 'test@example.com', home_airports: 'JFK,EWR,LGA', cabin: 'economy',
+  balances: JSON.stringify({ amex: 20000, citi: 30000, air_avios: 5000 }),
+  destinations: JSON.stringify([{ place: 'tokyo', priority: 1 }, { place: 'doha', priority: 2 }]),
+});
+const deal = t => parseDeal_(t, 'test', new Date());
+
+const checks = [
+  ['Transfer bonus you can use (40% Amex → Iberia)',
+    'Type: transfer bonus\nProgram: Iberia Avios\nTransfer from: amex\nBonus %: 40%',
+    r => r.score >= 70 && /28,000/.test(r.value)],
+  ['Award on a #1 destination from your airport (AA JFK→HND 35k)',
+    'Type: award space\nProgram: American AAdvantage\nOrigin: JFK\nDestination: Tokyo (HND)\nPoints cost: 35,000',
+    r => r.score >= 70 && /citi/.test(r.value) && r.reasons.some(x => /short 5,000/.test(x))],
+  ['Combines every card that reaches Qatar (70k award)',
+    'Type: award space\nProgram: Qatar Privilege Club\nOrigin: JFK\nDestination: Doha\nPoints cost: 70,000',
+    r => /55,000/.test(r.value) && r.reasons.some(x => /short 15,000/.test(x))],
+  ['Low priority when not a destination you picked (Delta to Paris)',
+    'Type: award space\nProgram: Delta SkyMiles\nDestination: Paris\nPoints cost: 30k',
+    r => r.score < 70 && r.reasons.some(x => /short 10,000/.test(x))],
+  ['Meant to break it: irrelevant deal + look-alike text ("Panama" contains "ANA")',
+    'Type: award space\nProgram: Copa ConnectMiles\nOrigin: Miami\nDestination: Panama City\nPoints cost: 20,000',
+    r => r.score === 0],
+];
+
+let failed = 0;
+checks.forEach(([name, input, ok], i) => {
+  const r = scoreDeal_(deal(input), profile);
+  const pass = ok(r);
+  if (!pass) failed++;
+  console.log(`${pass ? 'PASS' : 'FAIL'} ${i + 1}. ${name}\n     score ${r.score} | ${r.value || '-'} | ${r.reasons.join('; ') || '-'}`);
+});
+console.log(failed ? `\n${failed} failed` : '\nall passed');
+process.exit(failed ? 1 : 0);
