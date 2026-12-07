@@ -147,3 +147,4 @@ select {
 .airline--from::after { content: "→"; margin-left: var(--s-2); color: var(--muted); }
 .airline__logo { object-fit: contain; }
 .airline__logo.airline__logo--wide { width: 64px; max-width: none; height: 24px; padding: 3px 6px; }
+.deal__warn { margin-top: var(--s-2); font-size: 13px; color: var(--warn); border-left: 2px solid var(--warn); padding-left: var(--s-2); }
