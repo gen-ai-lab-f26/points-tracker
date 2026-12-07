@@ -1,6 +1,6 @@
 // Logos for the airlines, alliances and banks a deal is about. Real marks only, in their own colours:
 // airlines and alliances from Soaring Symbols (identification use), banks and hotels from Simple Icons / Iconify,
-// Alaska and Hawaiian supplied by the team. No logo file: the name alone, never a drawn imitation.
+// Alaska, Hawaiian, Citi, Capital One, Bilt, Synchrony and Navy Federal supplied by the team. No logo file: the name alone, never a drawn imitation.
 const L = (name, logo, wide) => ({ name, logo, wide: !!wide });
 const A = {
   aa: L('American Airlines', 'aa'), delta: L('Delta', 'delta'), united: L('United', 'united'), jetblue: L('JetBlue', 'jetblue', 1),
@@ -27,7 +27,7 @@ const RULES = [
   [/\bana\b|all nippon/i, ['ana']], [/japan airlines|\bjal\b/i, ['jal']], [/avianca|lifemiles/i, ['avianca']],
   [/etihad/i, ['etihad']], [/lufthansa|miles ?& ?more/i, ['lufthansa']], [/qantas/i, ['qantas']],
   [/aeromexico|club premier/i, ['aeromexico']], [/\bcopa\b|connectmiles/i, ['copa']],
-  [/\bsmiles\b|\bgol\b/i, ['gol']], [/\blatam\b/i, ['latam']], [/korean air|skypass/i, ['korean']], [/\beva air\b/i, ['eva']],
+  [/^(?!.*miles ?& ?smiles).*(\bsmiles\b|\bgol\b)/i, ['gol']], [/\blatam\b/i, ['latam']], [/korean air|skypass/i, ['korean']], [/\beva air\b/i, ['eva']],
   [/frontier airlines|\bfrontier\b/i, ['frontier']], [/spirit airlines|free spirit/i, ['spirit']], [/westjet/i, ['westjet']],
   [/asiana/i, ['asiana']], [/\bswiss\b/i, ['swiss']], [/\bcondor\b/i, ['condor']], [/volaris/i, ['volaris']],
   [/american airlines|\bamerican\b(?! express)|aadvantage/i, ['aa']], [/\bdelta\b|skymiles/i, ['delta']],
@@ -53,12 +53,13 @@ export function airlinesFor(text) {
 const B = {
   amex: L('Amex', 'amex'), chase: L('Chase', 'chase'), discover: L('Discover', 'discover'), wellsfargo: L('Wells Fargo', 'wellsfargo'),
   barclays: L('Barclays', 'barclays'), bofa: L('Bank of America', 'bofa'),
-  citi: L('Citi'), capital_one: L('Capital One'), bilt: L('Bilt'), synchrony: L('Synchrony'), navyfederal: L('Navy Federal'), usbank: L('U.S. Bank'),
+  citi: L('Citi', 'citi.png', 1), capital_one: L('Capital One', 'capital_one.png'), bilt: L('Bilt', 'bilt.png', 1),
+  synchrony: L('Synchrony', 'synchrony.png', 1), navyfederal: L('Navy Federal', 'navyfederal.png', 1), usbank: L('U.S. Bank'), kroger: L('Kroger'),
 };
 const BANK_RULES = [
   [/\bamex\b|american express|membership rewards/i, 'amex'], [/\bchase\b|ultimate rewards/i, 'chase'], [/\bciti\b|thankyou/i, 'citi'],
   [/capital ?one|capital_one|venture/i, 'capital_one'], [/\bbilt\b/i, 'bilt'], [/discover/i, 'discover'], [/wells fargo/i, 'wellsfargo'],
-  [/barclays/i, 'barclays'], [/bank of america/i, 'bofa'], [/synchrony/i, 'synchrony'], [/navy federal/i, 'navyfederal'], [/u\.?s\.? bank/i, 'usbank'],
+  [/barclays/i, 'barclays'], [/bank of america/i, 'bofa'], [/synchrony/i, 'synchrony'], [/navy federal/i, 'navyfederal'], [/kroger/i, 'kroger'], [/u\.?s\.? bank/i, 'usbank'],
 ];
 export function banksFor(text) {
   const t = String(text || '');
