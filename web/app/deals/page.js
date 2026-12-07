@@ -24,6 +24,17 @@ function blocks(d) {
   return out;
 }
 
+const GROUPS = [
+  { id: 'flights', title: 'Flights', note: 'Cash fares and award seats', test: t => /cash|award|fare|flight/.test(t) },
+  { id: 'bonuses', title: 'Transfer bonuses', note: 'Extra miles when you move card points', test: t => /transfer/.test(t) },
+  { id: 'cards', title: 'Card offers', note: 'Sign-up bonuses on new cards', test: t => /card/.test(t) },
+];
+function groupOf(d) {
+  const t = String(d.type || '').toLowerCase();
+  const g = GROUPS.find(g => g.test(t));
+  return g ? g.id : 'flights';
+}
+
 function sourceLink(src) {
   const url = (String(src || '').match(/https?:\/\/\S+/) || [''])[0];
   const who = String(src || '').replace(/https?:\/\/\S+/, '').replace(/[·\s]+$/, '').trim();
@@ -53,21 +64,7 @@ export default function Deals() {
     </div>
   );
 
-  return (
-    <div>
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <div>
-          <h1>Your deals</h1>
-          <p className="muted">Ranked by how useful they are to you.</p>
-        </div>
-        <label className="toggle"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /> Show all deals</label>
-      </div>
-
-      {err && <p style={{ color: 'var(--error)' }}>{err}</p>}
-      {!deals && !err && <p className="muted">Loading…</p>}
-      {deals && deals.length === 0 && <div className="card muted">No matching deals yet. Try "Show all deals", or <Link href="/route" style={{ color: 'var(--accent)' }}>search a route</Link>.</div>}
-
-      {deals && deals.map(d => {
+  const renderCard = d => {
         const [cls, label] = badge(d.score);
         const b = blocks(d);
         const src = sourceLink(d.source);
@@ -128,6 +125,36 @@ export default function Deals() {
               {src.url ? <a href={src.url} target="_blank" rel="noopener">{src.who} ↗</a> : <span>{src.who !== 'Source' ? src.who : ''}</span>}
             </footer>
           </article>
+        );
+  };
+
+  return (
+    <div>
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div>
+          <h1>Your deals</h1>
+          <p className="muted">Ranked by how useful they are to you.</p>
+        </div>
+        <label className="toggle"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /> Show all deals</label>
+      </div>
+
+      {err && <p style={{ color: 'var(--error)' }}>{err}</p>}
+      {!deals && !err && <p className="muted">Loading…</p>}
+      {deals && deals.length === 0 && <div className="card muted">No matching deals yet. Try "Show all deals", or <Link href="/route" style={{ color: 'var(--accent)' }}>search a route</Link>.</div>}
+
+      {deals && deals.length > 0 && (
+        <nav className="deal-tabs" aria-label="Deal types">
+          {GROUPS.map(g => { const n = deals.filter(d => groupOf(d) === g.id).length; return n ? <a key={g.id} href={'#' + g.id}>{g.title} <span className="muted">{n}</span></a> : null; })}
+        </nav>
+      )}
+      {deals && GROUPS.map(g => {
+        const list = deals.filter(d => groupOf(d) === g.id);
+        if (!list.length) return null;
+        return (
+          <section key={g.id} id={g.id} className="deal-group">
+            <div className="deal-group__head"><h2>{g.title}</h2><span className="muted">{g.note} · {list.length}</span></div>
+            {list.map(renderCard)}
+          </section>
         );
       })}
     </div>
