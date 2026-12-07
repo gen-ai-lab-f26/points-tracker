@@ -24,7 +24,9 @@ export default function RouteSearch() {
     const r = await api.post({ action: 'createRouteRequest', request: { ...f, email } });
     setBusy(false);
     if (r.error) return setMsg(r.error);
-    setMsg(r.cached ? 'Found a fresh result from the last 24h.' : "Searching. Usually 30–60 min. We'll email you too.");
+    setMsg(r.cached ? 'Found a result from the last 24 hours.'
+      : r.instant ? `Found in ${(r.ms / 1000).toFixed(1)} seconds. Cached prices from PointsYeah, not live seats: confirm on the airline before you transfer.`
+      : "PointsYeah was busy, so an agent is searching AwardTool. Usually under 30 minutes. We'll email you too.");
     load(email);
   }
 
@@ -33,7 +35,7 @@ export default function RouteSearch() {
   return (
     <div>
       <h1>Search a route</h1>
-      <p className="muted">Not in the feed? Ask for it. We check award prices and send the result back here.</p>
+      <p className="muted">Not in the feed? Search it. Most answers come back in about a second.</p>
 
       <form className="card" onSubmit={submit}>
         <div className="row">
@@ -60,7 +62,7 @@ export default function RouteSearch() {
             <strong>{r.origin} → {r.destination}</strong>
             <span className={'score ' + (r.status === 'done' ? 'hot' : 'warm')}>{r.status === 'done' ? (r.result_status || 'done') : 'searching…'}</span>
           </div>
-          <div className="muted" style={{ fontSize: 13 }}>{r.date ? String(r.date).slice(0, 10) : 'flexible'} · {r.cabin} · #{r.id}</div>
+          <div className="muted" style={{ fontSize: 13 }}>{r.date || 'flexible'} · {r.cabin} · #{r.id}</div>
           {r.status === 'done' && (
             <div className="kv" style={{ marginTop: 10 }}>
               {r.program && <><span className="muted">Program</span><span>{r.program}</span></>}
@@ -69,7 +71,7 @@ export default function RouteSearch() {
               {r.cash_price && <><span className="muted">Cash price</span><span>{r.cash_price}</span></>}
               {r.flight && <><span className="muted">Flight</span><span>{r.flight}</span></>}
               {r.notes && <><span className="muted">Notes</span><span>{r.notes}</span></>}
-              {r.source_link && <><span className="muted">Link</span><a href={r.source_link} target="_blank" style={{ color: 'var(--accent)' }}>open</a></>}
+              {r.source_link && <><span className="muted">Link</span><a href={r.source_link} target="_blank" rel="noopener" style={{ color: 'var(--accent)' }}>See dates and flights</a></>}
             </div>
           )}
         </div>
