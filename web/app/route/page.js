@@ -9,6 +9,7 @@ export default function RouteSearch() {
   const [reqs, setReqs] = useState([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [options, setOptions] = useState([]);
 
   const load = e => api.get({ action: 'getRouteRequests', email: e }).then(r => setReqs(r.requests || []));
 
@@ -24,6 +25,7 @@ export default function RouteSearch() {
     const r = await api.post({ action: 'createRouteRequest', request: { ...f, email } });
     setBusy(false);
     if (r.error) return setMsg(r.error);
+    setOptions(r.options || []);
     setMsg(r.cached ? 'Found a result from the last 24 hours.'
       : r.instant ? `Found in ${(r.ms / 1000).toFixed(1)} seconds. Cached prices from PointsYeah, not live seats: confirm on the airline before you transfer.`
       : "PointsYeah was busy, so an agent is searching AwardTool. Usually under 30 minutes. We'll email you too.");
@@ -53,6 +55,21 @@ export default function RouteSearch() {
         <div style={{ marginTop: 16 }}><button disabled={busy}>{busy ? 'Sending…' : 'Search'}</button></div>
         {msg && <p className="muted">{msg}</p>}
       </form>
+
+      {options.length > 0 && <>
+        <h2>Cheapest points options</h2>
+        {options.map((o, i) => (
+          <div className="card" key={i}>
+            <div className="row" style={{ justifyContent: 'space-between' }}>
+              <strong>{o.points} {o.program}</strong>
+              <span className={'score ' + (i === 0 ? 'hot' : 'cold')}>{i === 0 ? 'Cheapest' : `Option ${i + 1}`}</span>
+            </div>
+            <div className="muted" style={{ fontSize: 14 }}>{o.from} → {o.to} · {o.cabin} · {o.stops} · {o.when} · + {o.taxes} taxes</div>
+            {o.banks && <div className="muted" style={{ fontSize: 14, marginTop: 4 }}>Transfer from: {o.banks}</div>}
+            {o.link && <a className="value" href={o.link} target="_blank" rel="noopener">See dates and flights on PointsYeah</a>}
+          </div>
+        ))}
+      </>}
 
       <h2>Your searches</h2>
       {reqs.length === 0 && <p className="muted">None yet.</p>}
