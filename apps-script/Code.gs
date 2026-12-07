@@ -1,13 +1,85 @@
+/**
+ * Points Tracker — Google Apps Script backend
+ * Lives in the "Points Tracker" Google Sheet owned by aiagentforevan@gmail.com.
+ *
+ * Does 3 jobs:
+ *  1. Database: tabs in this sheet (Profiles, Deals, RouteRequests, AlertsLog, Inbox, Processed)
+ *  2. Ingestion: every 5 min, reads new emails, parses deals + route results, sends alerts
+ *  3. API: the Vercel site calls this as a web app (doGet / doPost), protected by API_TOKEN
+ */
+
 // ---------- CONFIG ----------
 const CFG = {
+  INSTANT_SCORE: 70,          // score at/above this = instant alert email
+  ROUTE_CACHE_HOURS: 24,      // reuse a finished route result this fresh
   SEARCH_WINDOW: 'in:inbox newer_than:2d',
+  MUSE_INBOX: 'aiagentforevan@gmail.com',
 };
 
 const TABS = {
+  Profiles: ['email', 'name', 'home_airports', 'balances', 'cabin', 'destinations', 'alert_mode', 'created_at', 'updated_at'],
   Deals: ['id', 'received_at', 'type', 'program', 'transfer_from', 'bonus_pct', 'origin', 'destination', 'cabin',
           'points_cost', 'cash_price', 'taxes_fees', 'travel_dates', 'expires', 'source', 'posted_at', 'summary', 'message_id'],
+  RouteRequests: ['id', 'created_at', 'email', 'origin', 'destination', 'date', 'cabin', 'status', 'result_at',
+                  'result_status', 'program', 'points_cost', 'taxes_fees', 'cash_price', 'flight', 'source_link', 'notes'],
+  AlertsLog: ['sent_at', 'email', 'deal_id', 'score'],
   Inbox: ['received_at', 'from', 'subject', 'snippet', 'message_id', 'parsed'],
   Processed: ['message_id'],
+};
+
+// City / region -> airport codes + names, used for matching. Add more anytime.
+const PLACES = {
+  'new york': ['JFK', 'EWR', 'LGA', 'NYC', 'NEW YORK'],
+  'tokyo': ['NRT', 'HND', 'TYO', 'TOKYO'],
+  'bangkok': ['BKK', 'DMK', 'BANGKOK'],
+  'lisbon': ['LIS', 'LISBON'],
+  'london': ['LHR', 'LGW', 'LON', 'LONDON'],
+  'paris': ['CDG', 'ORY', 'PAR', 'PARIS'],
+  'madrid': ['MAD', 'MADRID'],
+  'barcelona': ['BCN', 'BARCELONA'],
+  'rome': ['FCO', 'ROME'],
+  'milan': ['MXP', 'LIN', 'MILAN'],
+  'athens': ['ATH', 'ATHENS'],
+  'amsterdam': ['AMS', 'AMSTERDAM'],
+  'dublin': ['DUB', 'DUBLIN'],
+  'seoul': ['ICN', 'GMP', 'SEOUL'],
+  'osaka': ['KIX', 'ITM', 'OSAKA'],
+  'singapore': ['SIN', 'SINGAPORE'],
+  'hong kong': ['HKG', 'HONG KONG'],
+  'bali': ['DPS', 'BALI', 'DENPASAR'],
+  'mexico city': ['MEX', 'MEXICO CITY'],
+  'cancun': ['CUN', 'CANCUN'],
+  'japan': ['NRT', 'HND', 'KIX', 'ITM', 'NGO', 'FUK', 'CTS', 'JAPAN', 'TOKYO', 'OSAKA'],
+  'europe': ['LHR', 'CDG', 'MAD', 'BCN', 'LIS', 'FCO', 'AMS', 'DUB', 'ATH', 'MXP', 'FRA', 'MUC', 'ZRH', 'CPH',
+             'EUROPE', 'LONDON', 'PARIS', 'MADRID', 'LISBON', 'ROME', 'AMSTERDAM'],
+  'southeast asia': ['BKK', 'SIN', 'KUL', 'SGN', 'HAN', 'MNL', 'DPS', 'CGK', 'BANGKOK', 'SINGAPORE', 'BALI'],
+};
+
+const CURRENCIES = {
+  amex: ['AMEX', 'AMERICAN EXPRESS', 'MEMBERSHIP REWARDS'],
+  chase: ['CHASE', 'ULTIMATE REWARDS'],
+  citi: ['CITI', 'THANKYOU', 'THANK YOU'],
+  capital_one: ['CAPITAL ONE', 'CAP ONE', 'VENTURE'],
+  bilt: ['BILT'],
+};
+
+// Airline programs: key -> words that identify it in a deal's "program" field
+const AIRLINES = {
+  aa: ['AADVANTAGE', 'AMERICAN AIRLINES', 'AMERICAN'],
+  delta: ['SKYMILES', 'DELTA'],
+  united: ['MILEAGEPLUS', 'UNITED'],
+  jetblue: ['TRUEBLUE', 'JETBLUE'],
+  alaska: ['ATMOS', 'MILEAGE PLAN', 'ALASKA', 'HAWAIIAN'],
+  southwest: ['RAPID REWARDS', 'SOUTHWEST'],
+  avios: ['AVIOS', 'BRITISH AIRWAYS', 'IBERIA', 'AER LINGUS', 'QATAR', 'PRIVILEGE CLUB'],
+  flying_blue: ['FLYING BLUE', 'AIR FRANCE', 'KLM'],
+  aeroplan: ['AEROPLAN', 'AIR CANADA'],
+  virgin: ['FLYING CLUB', 'VIRGIN ATLANTIC', 'VIRGIN RED'],
+  emirates: ['SKYWARDS', 'EMIRATES'],
+  singapore: ['KRISFLYER', 'SINGAPORE'],
+  turkish: ['MILES&SMILES', 'MILES & SMILES', 'TURKISH'],
+  cathay: ['ASIA MILES', 'CATHAY'],
+  ana: ['ANA MILEAGE', 'ALL NIPPON', 'ANA'],
 };
 
 // ---------- SETUP (run once) ----------
@@ -22,8 +94,13 @@ function setup() {
   const def = ss.getSheetByName('Sheet1');
   if (def && ss.getSheets().length > 1) ss.deleteSheet(def);
 
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('API_TOKEN')) props.setProperty('API_TOKEN', Utilities.getUuid().replace(/-/g, ''));
+
   ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'ingest') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('ingest').timeBased().everyMinutes(5).create();
+
+  Logger.log('Setup done. API_TOKEN (paste into Vercel as GAS_TOKEN): ' + props.getProperty('API_TOKEN'));
 }
 
 // ---------- SHEET HELPERS ----------
@@ -44,6 +121,13 @@ function append_(name, obj) {
   sheet_(name).appendRow(TABS[name].map(h => obj[h] === undefined ? '' : obj[h]));
 }
 
+function updateRow_(name, rowNum, obj) {
+  const sh = sheet_(name);
+  const cur = sh.getRange(rowNum, 1, 1, TABS[name].length).getValues()[0];
+  const next = TABS[name].map((h, j) => obj[h] === undefined ? cur[j] : obj[h]);
+  sh.getRange(rowNum, 1, 1, next.length).setValues([next]);
+}
+
 // ---------- INGESTION ----------
 function ingest() {
   const lock = LockService.getScriptLock();
@@ -51,6 +135,7 @@ function ingest() {
   try {
     const done = new Set(rows_('Processed').map(r => String(r.message_id)));
     const threads = GmailApp.search(CFG.SEARCH_WINDOW, 0, 100);
+    const newDeals = [];
 
     threads.forEach(th => th.getMessages().forEach(msg => {
       const id = msg.getId();
@@ -60,9 +145,12 @@ function ingest() {
 
       if (/^\s*\[ROUTE REQUEST/i.test(subject) || /^(🔔|Route result:)/.test(subject)) {
         // our own outgoing requests / alerts — ignore
+      } else if (/\[ROUTE RESULT\s*#?([\w-]+)\]/i.test(subject)) {
+        handleRouteResult_(subject.match(/\[ROUTE RESULT\s*#?([\w-]+)\]/i)[1], body);
       } else if (/\[DEAL\]/i.test(subject)) {
         const deal = parseDeal_(body, id, msg.getDate());
         append_('Deals', deal);
+        newDeals.push(deal);
       } else {
         // newsletters / tool alerts: keep raw for later parsing
         append_('Inbox', {
@@ -74,6 +162,7 @@ function ingest() {
       done.add(id);
     }));
 
+    if (newDeals.length) sendAlerts_(newDeals);
   } finally {
     lock.releaseLock();
   }
@@ -112,4 +201,274 @@ function parseDeal_(body, messageId, date) {
     summary: clean_(f['summary']),
     message_id: messageId,
   };
+}
+
+function handleRouteResult_(reqId, body) {
+  const f = parseFields_(body);
+  const req = rows_('RouteRequests').find(r => String(r.id) === String(reqId));
+  if (!req) return;
+  updateRow_('RouteRequests', req._row, {
+    status: 'done',
+    result_at: new Date(),
+    result_status: clean_(f['status']),
+    program: clean_(f['program']),
+    points_cost: clean_(f['points cost']),
+    taxes_fees: clean_(f['taxes/fees'] || f['taxes']),
+    cash_price: clean_(f['cash price']),
+    flight: clean_(f['flight']),
+    source_link: clean_(f['source link'] || f['link']),
+    notes: clean_(f['notes']),
+  });
+  if (req.email) {
+    MailApp.sendEmail(req.email, `Route result: ${req.origin} → ${req.destination} (${req.date})`,
+      `Your route search is back.\n\n${body}`);
+  }
+}
+
+// ---------- MATCHING ----------
+function num_(v) {
+  if (v === '' || v === null || v === undefined) return null;
+  const s = String(v).toLowerCase().replace(/,/g, '');
+  const m = s.match(/([\d.]+)\s*(k)?/);
+  if (!m) return null;
+  return parseFloat(m[1]) * (m[2] ? 1000 : 1);
+}
+
+function placeTokens_(place) {
+  const p = String(place || '').toLowerCase().trim();
+  if (!p) return [];
+  return (PLACES[p] || [p.toUpperCase()]).map(s => s.toUpperCase());
+}
+
+function placeMatch_(text, place) {
+  const t = ' ' + String(text || '').toUpperCase().replace(/[^A-Z ]/g, ' ') + ' ';
+  return placeTokens_(place).some(tok => t.indexOf(' ' + tok + ' ') >= 0 || (tok.length > 3 && t.indexOf(tok) >= 0));
+}
+
+function currencyOf_(text) {
+  const t = String(text || '').toUpperCase();
+  return Object.keys(CURRENCIES).find(k => CURRENCIES[k].some(w => t.indexOf(w) >= 0)) || null;
+}
+
+function airlineOf_(text) {
+  const t = ' ' + String(text || '').toUpperCase() + ' ';
+  return Object.keys(AIRLINES).find(k => AIRLINES[k].some(w =>
+    w.length <= 3 ? new RegExp('\\b' + w + '\\b').test(t) : t.indexOf(w) >= 0)) || null;
+}
+
+function parseProfile_(p) {
+  const j = (v, d) => { try { return typeof v === 'string' ? JSON.parse(v || 'null') || d : (v || d); } catch (e) { return d; } };
+  return {
+    email: p.email, name: p.name,
+    home_airports: String(p.home_airports || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean),
+    balances: j(p.balances, {}),
+    cabin: p.cabin || 'any',
+    destinations: j(p.destinations, []),
+    alert_mode: p.alert_mode || 'instant_top3',
+  };
+}
+
+/** Returns { score, reasons[], value } for one deal + one profile. */
+function scoreDeal_(deal, prof) {
+  let score = 0; const reasons = []; let value = '';
+
+  // destination
+  const dests = (prof.destinations || []).slice().sort((a, b) => a.priority - b.priority);
+  const hit = dests.find(d => placeMatch_(deal.destination, d.place));
+  if (hit) {
+    const pts = hit.priority <= 1 ? 50 : hit.priority === 2 ? 40 : hit.priority === 3 ? 30 : 20;
+    score += pts; reasons.push(`destination: ${hit.place} (#${hit.priority})`);
+  }
+
+  // origin
+  if (deal.origin) {
+    if (prof.home_airports.some(a => placeMatch_(deal.origin, a)) || placeMatch_(deal.origin, 'new york')) {
+      score += 20; reasons.push('from your airport');
+    }
+  } else if (hit) {
+    score += 5;
+  }
+
+  // airline miles already held in the deal's program
+  const air = airlineOf_(deal.program);
+  const airBal = air ? Number(prof.balances['air_' + air] || 0) : 0;
+  const cost = num_(deal.points_cost);
+
+  // card currency held (transfer source)
+  const cur = currencyOf_(deal.transfer_from);
+  const bal = cur ? Number(prof.balances[cur] || 0) : 0;
+  let converted = 0;
+  if (cur && bal > 0) {
+    const bonus = num_(deal.bonus_pct) || 0;
+    converted = Math.round(bal * (1 + bonus / 100));
+    score += /transfer/i.test(deal.type) ? 70 : 25;
+    reasons.push(`you hold ${cur.replace('_', ' ')}`);
+    value = `${bal.toLocaleString()} ${cur.replace('_', ' ')} → ${converted.toLocaleString()} ${deal.program || 'miles'}`;
+  }
+
+  if (airBal > 0) {
+    score += /transfer/i.test(deal.type) && !(cur && bal > 0) ? 30 : 25;
+    reasons.push(`you have ${airBal.toLocaleString()} ${deal.program || air} miles`);
+    const total = airBal + converted;
+    value = converted
+      ? `${value} (+${airBal.toLocaleString()} already = ${total.toLocaleString()})`
+      : `You have ${airBal.toLocaleString()} ${deal.program || 'miles'}`;
+  }
+
+  if (cost && (airBal + converted) >= cost) { score += 20; reasons.push('you can afford it'); }
+  else if (cost && (airBal + converted) > 0) { reasons.push(`short ${(cost - airBal - converted).toLocaleString()}`); }
+
+  // cabin
+  if (deal.cabin && prof.cabin !== 'any' && String(deal.cabin).toLowerCase().indexOf(prof.cabin) >= 0) score += 5;
+
+  return { score, reasons, value };
+}
+
+function sendAlerts_(deals) {
+  const profiles = rows_('Profiles').map(parseProfile_);
+  const sent = new Set(rows_('AlertsLog').map(r => r.email + '|' + r.deal_id));
+
+  profiles.forEach(prof => {
+    if (!prof.email || prof.alert_mode === 'none' || prof.alert_mode === 'digest') return;
+    deals.forEach(deal => {
+      const key = prof.email + '|' + deal.id;
+      if (sent.has(key)) return;
+      const s = scoreDeal_(deal, prof);
+      if (s.score < CFG.INSTANT_SCORE) return;
+
+      const subject = `🔔 ${deal.type || 'Deal'}: ${deal.program || ''} ${deal.origin ? deal.origin + ' → ' : ''}${deal.destination || ''}`.trim();
+      const lines = [
+        s.value ? `Your value: ${s.value}` : '',
+        `Why: ${s.reasons.join(', ')}`,
+        '',
+        deal.summary,
+        deal.points_cost ? `Points: ${deal.points_cost}` : '',
+        deal.taxes_fees ? `Taxes/fees: ${deal.taxes_fees}` : '',
+        deal.cash_price ? `Cash: ${deal.cash_price}` : '',
+        deal.travel_dates ? `Dates: ${deal.travel_dates}` : '',
+        deal.expires ? `Expires: ${deal.expires}` : '',
+        deal.source ? `Source: ${deal.source}` : '',
+      ].filter(x => x !== '');
+      MailApp.sendEmail(prof.email, subject, lines.join('\n'));
+      append_('AlertsLog', { sent_at: new Date(), email: prof.email, deal_id: deal.id, score: s.score });
+      sent.add(key);
+    });
+  });
+}
+
+// ---------- API (called by the Vercel site) ----------
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function authed_(token) {
+  return token && token === PropertiesService.getScriptProperties().getProperty('API_TOKEN');
+}
+
+function doGet(e) {
+  const p = e.parameter || {};
+  if (!authed_(p.token)) return json_({ error: 'unauthorized' });
+  try {
+    if (p.action === 'getProfile') return json_({ profile: getProfile_(p.email) });
+    if (p.action === 'getDeals') return json_({ deals: getDeals_(p.email, p.all === '1') });
+    if (p.action === 'getRouteRequests') return json_({ requests: getRouteRequests_(p.email) });
+    return json_({ error: 'unknown action' });
+  } catch (err) { return json_({ error: String(err) }); }
+}
+
+function doPost(e) {
+  const body = JSON.parse((e.postData && e.postData.contents) || '{}');
+  if (!authed_(body.token)) return json_({ error: 'unauthorized' });
+  try {
+    if (body.action === 'saveProfile') return json_({ ok: true, profile: saveProfile_(body.profile) });
+    if (body.action === 'createRouteRequest') return json_(createRouteRequest_(body.request));
+    return json_({ error: 'unknown action' });
+  } catch (err) { return json_({ error: String(err) }); }
+}
+
+function getProfile_(email) {
+  const row = rows_('Profiles').find(r => String(r.email).toLowerCase() === String(email || '').toLowerCase());
+  return row ? parseProfile_(row) : null;
+}
+
+function saveProfile_(p) {
+  if (!p || !p.email) throw new Error('email required');
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const email = String(p.email).toLowerCase().trim();
+    const data = {
+      email, name: p.name || '',
+      home_airports: (p.home_airports || []).join(','),
+      balances: JSON.stringify(p.balances || {}),
+      cabin: p.cabin || 'any',
+      destinations: JSON.stringify(p.destinations || []),
+      alert_mode: p.alert_mode || 'instant_top3',
+      updated_at: new Date(),
+    };
+    const existing = rows_('Profiles').find(r => String(r.email).toLowerCase() === email);
+    if (existing) updateRow_('Profiles', existing._row, data);
+    else append_('Profiles', Object.assign({ created_at: new Date() }, data));
+    return getProfile_(email);
+  } finally { lock.releaseLock(); }
+}
+
+function getDeals_(email, all) {
+  const prof = email ? getProfile_(email) : null;
+  const deals = rows_('Deals').map(d => { delete d._row; delete d.message_id; return d; });
+  const out = deals.map(d => {
+    const s = prof ? scoreDeal_(d, prof) : { score: 0, reasons: [], value: '' };
+    return Object.assign(d, { score: s.score, reasons: s.reasons, value: s.value });
+  });
+  const filtered = (all || !prof) ? out : out.filter(d => d.score > 0);
+  return filtered.sort((a, b) => (b.score - a.score) || (new Date(b.received_at) - new Date(a.received_at))).slice(0, 200);
+}
+
+function getRouteRequests_(email) {
+  return rows_('RouteRequests')
+    .filter(r => String(r.email).toLowerCase() === String(email || '').toLowerCase())
+    .map(r => { delete r._row; return r; })
+    .reverse();
+}
+
+function createRouteRequest_(r) {
+  if (!r || !r.origin || !r.destination) throw new Error('origin and destination required');
+  const norm = s => String(s || '').toUpperCase().trim();
+  const cutoff = Date.now() - CFG.ROUTE_CACHE_HOURS * 3600 * 1000;
+
+  // cache: same route/date/cabin, finished recently
+  const cached = rows_('RouteRequests').find(x =>
+    x.status === 'done' && norm(x.origin) === norm(r.origin) && norm(x.destination) === norm(r.destination) &&
+    String(x.date) === String(r.date || '') && norm(x.cabin) === norm(r.cabin) &&
+    new Date(x.result_at).getTime() > cutoff);
+  if (cached) { delete cached._row; return { cached: true, request: cached }; }
+
+  const id = 'R' + Utilities.getUuid().slice(0, 6).toUpperCase();
+  const req = {
+    id, created_at: new Date(), email: String(r.email || '').toLowerCase(),
+    origin: norm(r.origin), destination: norm(r.destination), date: r.date || '',
+    cabin: r.cabin || 'economy', status: 'pending',
+  };
+  append_('RouteRequests', req);
+
+  MailApp.sendEmail(CFG.MUSE_INBOX, `[ROUTE REQUEST #${id}] ${req.origin} → ${req.destination} | ${req.date || 'flexible'} | ${req.cabin}`, [
+    `Route request #${id}`,
+    `Origin: ${req.origin}`,
+    `Destination: ${req.destination}`,
+    `Date: ${req.date || 'flexible'}`,
+    `Cabin: ${req.cabin}`,
+    '',
+    `Reply by sending a NEW email to ${CFG.MUSE_INBOX} with subject "[ROUTE RESULT #${id}]" and this body:`,
+    'Status: found / none / error',
+    'Program:',
+    'Points cost:',
+    'Taxes/fees:',
+    'Cash price:',
+    'Flight:',
+    'Date:',
+    'Cabin:',
+    'Source link:',
+    'Notes:',
+  ].join('\n'));
+
+  return { cached: false, request: req };
 }

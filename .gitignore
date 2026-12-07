@@ -28,3 +28,10 @@ build/
 out/
 .DS_Store
 *.log
+node_modules
+.next
+.env*
+!.env.example
+.vercel
+.clasp.json
+.clasprc.json
