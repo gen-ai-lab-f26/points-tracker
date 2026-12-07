@@ -31,7 +31,7 @@ const checks = [
     r => r.score === 0],
   ['A bonus from a two-word bank counts (15% Capital One → Qatar)',
     'Type: transfer bonus\nProgram: Qatar Privilege Club\nTransfer from: capital_one\nBonus %: 15%',
-    r => r.score >= 70 && /182,000/.test(r.value), { amex: 50000, citi: 40000, capital_one: 80000 }],
+    r => r.score >= 70 && /182,000/.test(r.value) && r.value.includes('92,000 (+15% bonus)'), { amex: 50000, citi: 40000, capital_one: 80000 }],
   ['Meant to break it: great destination, wrong origin (London → Rome)',
     'Type: cash fare\nOrigin: London\nDestination: Rome\nCash price: £39 round-trip',
     r => r.score === 0],
