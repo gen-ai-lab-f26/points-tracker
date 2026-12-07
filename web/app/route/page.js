@@ -1,0 +1,79 @@
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { api, getEmail } from '../../lib/client';
+
+export default function RouteSearch() {
+  const [email, setE] = useState(null);
+  const [f, setF] = useState({ origin: 'JFK', destination: '', date: '', cabin: 'economy' });
+  const [reqs, setReqs] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  const load = e => api.get({ action: 'getRouteRequests', email: e }).then(r => setReqs(r.requests || []));
+
+  useEffect(() => { const e = getEmail(); setE(e); if (e) load(e); }, []);
+  useEffect(() => {
+    if (!email || !reqs.some(r => r.status === 'pending')) return;
+    const t = setInterval(() => load(email), 30000);
+    return () => clearInterval(t);
+  }, [email, reqs]);
+
+  async function submit(ev) {
+    ev.preventDefault(); setBusy(true); setMsg('');
+    const r = await api.post({ action: 'createRouteRequest', request: { ...f, email } });
+    setBusy(false);
+    if (r.error) return setMsg(r.error);
+    setMsg(r.cached ? 'Found a fresh result from the last 24h.' : "Searching. Usually 30–60 min. We'll email you too.");
+    load(email);
+  }
+
+  if (email === '') return <div className="card">Set up your <Link href="/onboarding" style={{ color: 'var(--accent)' }}>profile</Link> first so we know where to send results.</div>;
+
+  return (
+    <div>
+      <h1>Search a route</h1>
+      <p className="muted">Not in the feed? Ask for it. We check award prices and send the result back here.</p>
+
+      <form className="card" onSubmit={submit}>
+        <div className="row">
+          <div className="grow"><label>From</label><input value={f.origin} onChange={e => setF({ ...f, origin: e.target.value })} placeholder="JFK" /></div>
+          <div className="grow"><label>To</label><input value={f.destination} onChange={e => setF({ ...f, destination: e.target.value })} placeholder="NRT or Tokyo" required /></div>
+        </div>
+        <div className="row">
+          <div className="grow"><label>Date (blank = flexible)</label><input type="date" value={f.date} onChange={e => setF({ ...f, date: e.target.value })} /></div>
+          <div className="grow"><label>Cabin</label>
+            <select value={f.cabin} onChange={e => setF({ ...f, cabin: e.target.value })}>
+              <option value="economy">Economy</option><option value="premium economy">Premium economy</option><option value="business">Business</option><option value="first">First</option>
+            </select>
+          </div>
+        </div>
+        <div style={{ marginTop: 16 }}><button disabled={busy}>{busy ? 'Sending…' : 'Search'}</button></div>
+        {msg && <p className="muted">{msg}</p>}
+      </form>
+
+      <h2>Your searches</h2>
+      {reqs.length === 0 && <p className="muted">None yet.</p>}
+      {reqs.map(r => (
+        <div className="card" key={r.id}>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <strong>{r.origin} → {r.destination}</strong>
+            <span className={'score ' + (r.status === 'done' ? 'hot' : 'warm')}>{r.status === 'done' ? (r.result_status || 'done') : 'searching…'}</span>
+          </div>
+          <div className="muted" style={{ fontSize: 13 }}>{r.date ? String(r.date).slice(0, 10) : 'flexible'} · {r.cabin} · #{r.id}</div>
+          {r.status === 'done' && (
+            <div className="kv" style={{ marginTop: 10 }}>
+              {r.program && <><span className="muted">Program</span><span>{r.program}</span></>}
+              {r.points_cost && <><span className="muted">Points</span><span className="value">{r.points_cost}</span></>}
+              {r.taxes_fees && <><span className="muted">Fees</span><span>{r.taxes_fees}</span></>}
+              {r.cash_price && <><span className="muted">Cash price</span><span>{r.cash_price}</span></>}
+              {r.flight && <><span className="muted">Flight</span><span>{r.flight}</span></>}
+              {r.notes && <><span className="muted">Notes</span><span>{r.notes}</span></>}
+              {r.source_link && <><span className="muted">Link</span><a href={r.source_link} target="_blank" style={{ color: 'var(--accent)' }}>open</a></>}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
