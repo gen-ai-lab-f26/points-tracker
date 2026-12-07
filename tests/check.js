@@ -9,7 +9,7 @@ const { parseDeal_, scoreDeal_, parseProfile_ } = new Function(src + '; return {
 const profile = parseProfile_({
   email: 'test@example.com', home_airports: 'JFK,EWR,LGA', cabin: 'economy',
   balances: JSON.stringify({ amex: 20000, citi: 30000, air_avios: 5000 }),
-  destinations: JSON.stringify([{ place: 'tokyo', priority: 1 }, { place: 'doha', priority: 2 }]),
+  destinations: JSON.stringify([{ place: 'tokyo', priority: 1 }, { place: 'doha', priority: 2 }, { place: 'rome', priority: 3 }]),
 });
 const deal = t => parseDeal_(t, 'test', new Date());
 
@@ -32,6 +32,9 @@ const checks = [
   ['A bonus from a two-word bank counts (15% Capital One → Qatar)',
     'Type: transfer bonus\nProgram: Qatar Privilege Club\nTransfer from: capital_one\nBonus %: 15%',
     r => r.score >= 70 && /182,000/.test(r.value), { amex: 50000, citi: 40000, capital_one: 80000 }],
+  ['Meant to break it: great destination, wrong origin (London → Rome)',
+    'Type: cash fare\nOrigin: London\nDestination: Rome\nCash price: £39 round-trip',
+    r => r.score === 0],
 ];
 
 let failed = 0;
