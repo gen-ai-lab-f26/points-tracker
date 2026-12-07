@@ -308,6 +308,7 @@ function tidyDeal_(d) {
   const tb = /transfer/i.test(d.type);
   return Object.assign({}, d, {
     bonus_pct: tb ? (pct_(d.bonus_pct) || pct_(d.summary)) : d.bonus_pct,
+    transfer_from: tb && currencyOf_(d.transfer_from) ? CUR_NAME[currencyOf_(d.transfer_from)] : d.transfer_from,
     program: tb ? cleanProgram_(d.program) : d.program,
     expires: fmtDate_(d.expires),
     travel_dates: fmtDate_(d.travel_dates),
@@ -371,7 +372,7 @@ function placeMatch_(text, place) {
 }
 
 function currencyOf_(text) {
-  const t = String(text || '').toUpperCase();
+  const t = String(text || '').toUpperCase().replace(/_/g, ' ');
   return Object.keys(CURRENCIES).find(k => CURRENCIES[k].some(w => t.indexOf(w) >= 0)) || null;
 }
 

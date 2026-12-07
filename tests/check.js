@@ -29,11 +29,15 @@ const checks = [
   ['Meant to break it: irrelevant deal + look-alike text ("Panama" contains "ANA")',
     'Type: award space\nProgram: Copa ConnectMiles\nOrigin: Miami\nDestination: Panama City\nPoints cost: 20,000',
     r => r.score === 0],
+  ['A bonus from a two-word bank counts (15% Capital One → Qatar)',
+    'Type: transfer bonus\nProgram: Qatar Privilege Club\nTransfer from: capital_one\nBonus %: 15%',
+    r => r.score >= 70 && /182,000/.test(r.value), { amex: 50000, citi: 40000, capital_one: 80000 }],
 ];
 
 let failed = 0;
-checks.forEach(([name, input, ok], i) => {
-  const r = scoreDeal_(deal(input), profile);
+checks.forEach(([name, input, ok, balances], i) => {
+  const prof = balances ? parseProfile_({ email: 't@example.com', balances: JSON.stringify(balances), destinations: '[]' }) : profile;
+  const r = scoreDeal_(deal(input), prof);
   const pass = ok(r);
   if (!pass) failed++;
   console.log(`${pass ? 'PASS' : 'FAIL'} ${i + 1}. ${name}\n     score ${r.score} | ${r.value || '-'} | ${r.reasons.join('; ') || '-'}`);
