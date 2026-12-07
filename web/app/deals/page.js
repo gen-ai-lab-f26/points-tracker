@@ -61,6 +61,9 @@ export default function Deals() {
   const [deals, setDeals] = useState(null);
   const [err, setErr] = useState('');
   const [tab, setTab] = useState('flights');
+  const [sort, setSort] = useState('relevant');   // relevant | newest
+  const [pay, setPay] = useState('all');           // all | cash | miles
+  const [cabinF, setCabinF] = useState('all');     // all | economy | premium
 
   useEffect(() => { setE(getEmail()); }, []);
   useEffect(() => {
@@ -121,6 +124,16 @@ export default function Deals() {
                   <p className="deal__label">Transfer bonus</p>
                   <p className="deal__big">{d.bonus_pct || '?'} {d.transfer_from ? <span className="muted deal__unit">{cap(d.transfer_from)} → {d.program}</span> : null}</p>
                   {d.expires && <p className="muted">Ends {d.expires}</p>}
+                  {d.spots && d.spots.length > 0 && (
+                    <div className="spots">
+                      <span className="spots__label">Popular uses</span>
+                      {d.spots.slice().sort((a, b) => (a.priority || 99) - (b.priority || 99)).map(x => (
+                        <span key={x.place} className={'spot' + (x.priority ? ' spot--mine' : '')} title={x.priority ? `Your #${x.priority} destination` : undefined}>
+                          {x.place}{x.priority ? <span className="spot__n">#{x.priority}</span> : null}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   {d.value && <p className="value">{d.value}</p>}
                   {pointReasons.length > 0 && <p className="muted deal__why">{pointReasons.join(' · ')}</p>}
                 </section>
@@ -161,7 +174,14 @@ export default function Deals() {
         const counts = Object.fromEntries(GROUPS.map(g => [g.id, deals.filter(d => groupOf(d) === g.id).length]));
         const active = counts[tab] ? tab : (GROUPS.find(g => counts[g.id]) || GROUPS[0]).id;
         const g = GROUPS.find(x => x.id === active);
-        const list = deals.filter(d => groupOf(d) === active);
+        let list = deals.filter(d => groupOf(d) === active);
+        if (active === 'flights') {
+          if (pay === 'cash') list = list.filter(d => blocks(d).includes('cash'));
+          if (pay === 'miles') list = list.filter(d => blocks(d).includes('points'));
+          if (cabinF === 'economy') list = list.filter(d => !premium(d));
+          if (cabinF === 'premium') list = list.filter(d => premium(d));
+        }
+        if (sort === 'newest') list = list.slice().sort((a, b) => new Date(b.received_at) - new Date(a.received_at));
         return (<>
           <div className="deal-tabs" role="tablist" aria-label="Deal types">
             {GROUPS.filter(x => counts[x.id]).map(x => (
@@ -171,8 +191,31 @@ export default function Deals() {
               </button>
             ))}
           </div>
+          <div className="deal-controls">
+            <label className="ctl">Sort
+              <select value={sort} onChange={e => setSort(e.target.value)}>
+                <option value="relevant">Most relevant</option>
+                <option value="newest">Newest</option>
+              </select>
+            </label>
+            {active === 'flights' && <>
+              <div className="seg" role="group" aria-label="Pay with">
+                {[['all', 'All'], ['cash', 'Cash'], ['miles', 'Miles']].map(([v, l]) => (
+                  <button key={v} type="button" aria-pressed={pay === v} className={'seg__b' + (pay === v ? ' is-on' : '')} onClick={() => setPay(v)}>{l}</button>
+                ))}
+              </div>
+              <label className="ctl">Cabin
+                <select value={cabinF} onChange={e => setCabinF(e.target.value)}>
+                  <option value="all">All cabins</option>
+                  <option value="economy">Economy only</option>
+                  <option value="premium">Business and first only</option>
+                </select>
+              </label>
+            </>}
+          </div>
           <section className="deal-group" role="tabpanel" aria-label={g.title}>
-            <p className="muted deal-group__note">{g.note}</p>
+            <p className="muted deal-group__note">{g.note} · {list.length} shown</p>
+            {list.length === 0 && <div className="card muted">No deals match these filters.</div>}
             {list.map(renderCard)}
           </section>
         </>);
