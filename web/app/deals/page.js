@@ -3,10 +3,31 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, getEmail } from '../../lib/client';
 
+const cap = s => (s ? String(s)[0].toUpperCase() + String(s).slice(1) : '');
+
 function badge(score) {
   if (score >= 70) return ['hot', 'Act now'];
   if (score >= 30) return ['warm', 'Relevant'];
   return ['cold', 'FYI'];
+}
+
+// Which blocks a deal gets: cash, points, transfer bonus, card offer. Never cash and miles in one line.
+function blocks(d) {
+  const t = String(d.type || '').toLowerCase();
+  const out = [];
+  if (/transfer/.test(t)) out.push('bonus');
+  else if (/card/.test(t)) out.push('card');
+  else {
+    if (d.points_cost) out.push('points');
+    if (d.cash_price && !/^AF /.test(d.cash_price)) out.push('cash');
+  }
+  return out;
+}
+
+function sourceLink(src) {
+  const url = (String(src || '').match(/https?:\/\/\S+/) || [''])[0];
+  const who = String(src || '').replace(/https?:\/\/\S+/, '').replace(/[·\s]+$/, '').trim();
+  return { url, who: who || 'Source' };
 }
 
 export default function Deals() {
@@ -28,13 +49,13 @@ export default function Deals() {
     <div className="card">
       <h1>Points deals that fit you</h1>
       <p className="muted">Tell us your cards, points, and dream destinations. We'll surface what you can actually book.</p>
-      <Link href="/onboarding" className="btn">Get started</Link>
+      <p style={{ marginTop: 16 }}><Link href="/onboarding" className="btn">Set up your profile</Link></p>
     </div>
   );
 
   return (
     <div>
-      <div className="row" style={{ justifyContent: 'space-between' }}>
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
           <h1>Your deals</h1>
           <p className="muted">Ranked by how useful they are to you.</p>
@@ -42,32 +63,71 @@ export default function Deals() {
         <label className="toggle"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /> Show all deals</label>
       </div>
 
-      {err && <p style={{ color: '#ff6b6b' }}>{err}</p>}
+      {err && <p style={{ color: 'var(--error)' }}>{err}</p>}
       {!deals && !err && <p className="muted">Loading…</p>}
       {deals && deals.length === 0 && <div className="card muted">No matching deals yet. Try "Show all deals", or <Link href="/route" style={{ color: 'var(--accent)' }}>search a route</Link>.</div>}
 
       {deals && deals.map(d => {
         const [cls, label] = badge(d.score);
+        const b = blocks(d);
+        const src = sourceLink(d.source);
+        const placeReasons = (d.reasons || []).filter(r => /destination|airport/.test(r));
+        const pointReasons = (d.reasons || []).filter(r => !/destination|airport/.test(r));
         return (
-          <div className="card" key={d.id}>
-            <div className="row" style={{ justifyContent: 'space-between' }}>
-              <strong>{d.type ? d.type[0].toUpperCase() + d.type.slice(1) : 'Deal'}{d.program ? ` · ${d.program}` : ''}</strong>
+          <article className="card deal" key={d.id}>
+            <header className="deal__head">
+              <div>
+                <p className="deal__type">{cap(d.type) || 'Deal'}</p>
+                <h2 className="deal__title">
+                  {d.origin || d.destination ? `${d.origin || '?'} → ${d.destination || '?'}` : (d.program || d.summary)}
+                </h2>
+                {(d.origin || d.destination) && d.program && <p className="muted deal__sub">{d.program}{d.cabin ? ` · ${cap(d.cabin)}` : ''}</p>}
+              </div>
               {email && <span className={'score ' + cls}>{label}</span>}
+            </header>
+
+            <div className="deal__blocks">
+              {b.includes('cash') && (
+                <section className="deal__block">
+                  <p className="deal__label">Cash</p>
+                  <p className="deal__big">{d.cash_price}</p>
+                  {d.travel_dates && <p className="muted">{d.travel_dates}</p>}
+                </section>
+              )}
+              {b.includes('points') && (
+                <section className="deal__block">
+                  <p className="deal__label">Points</p>
+                  <p className="deal__big">{d.points_cost} {d.program ? <span className="muted deal__unit">{d.program}</span> : 'miles'}</p>
+                  {d.taxes_fees && <p className="muted">+ {d.taxes_fees} taxes and fees</p>}
+                  {d.travel_dates && !b.includes('cash') && <p className="muted">{d.travel_dates}</p>}
+                  {d.value && <p className="value">{d.value}</p>}
+                  {pointReasons.length > 0 && <p className="muted deal__why">{pointReasons.join(' · ')}</p>}
+                </section>
+              )}
+              {b.includes('bonus') && (
+                <section className="deal__block">
+                  <p className="deal__label">Transfer bonus</p>
+                  <p className="deal__big">{d.bonus_pct || '?'} {d.transfer_from ? <span className="muted deal__unit">{cap(d.transfer_from)} → {d.program}</span> : null}</p>
+                  {d.expires && <p className="muted">Ends {d.expires}</p>}
+                  {d.value && <p className="value">{d.value}</p>}
+                  {pointReasons.length > 0 && <p className="muted deal__why">{pointReasons.join(' · ')}</p>}
+                </section>
+              )}
+              {b.includes('card') && (
+                <section className="deal__block">
+                  <p className="deal__label">Card offer</p>
+                  <p className="deal__big">{d.bonus_pct || d.program}</p>
+                  {d.cash_price && <p className="muted">{d.cash_price.replace(/^AF /, 'Annual fee ')}</p>}
+                </section>
+              )}
             </div>
-            {(d.origin || d.destination) && <div style={{ marginTop: 4 }}>{d.origin || '?'} → {d.destination || '?'}{d.cabin ? ` · ${d.cabin}` : ''}</div>}
-            {d.value && <div className="value" style={{ marginTop: 6 }}>{d.value}</div>}
-            {d.summary && <p className="muted" style={{ margin: '8px 0' }}>{d.summary}</p>}
-            <div>
-              {d.points_cost && <span className="chip">{d.points_cost} pts</span>}
-              {d.taxes_fees && <span className="chip">+ {d.taxes_fees} fees</span>}
-              {d.cash_price && <span className="chip">{d.cash_price} cash</span>}
-              {d.bonus_pct && <span className="chip">{d.bonus_pct} bonus</span>}
-              {d.travel_dates && <span className="chip">{d.travel_dates}</span>}
-              {d.expires && <span className="chip">expires {d.expires}</span>}
-            </div>
-            {d.reasons?.length > 0 && <div className="muted" style={{ fontSize: 13, marginTop: 6 }}>Why: {d.reasons.join(' · ')}</div>}
-            {d.source && <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>{d.source}</div>}
-          </div>
+
+            {d.summary && <p className="muted deal__summary">{d.summary}</p>}
+            <footer className="deal__foot">
+              {placeReasons.length > 0 && <span>{cap(placeReasons.join(' · '))}</span>}
+              {src.url ? <a href={src.url} target="_blank" rel="noopener">{src.who} ↗</a> : <span>{src.who !== 'Source' ? src.who : ''}</span>}
+            </footer>
+          </article>
         );
       })}
     </div>
