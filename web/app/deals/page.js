@@ -147,7 +147,6 @@ export default function Deals() {
               )}
             </div>
 
-            {d.summary && <p className="muted deal__summary">{textNums(d.summary)}</p>}
             <footer className="deal__foot">
               {placeReasons.length > 0 && <span>{cap(placeReasons.join(' · '))}</span>}
               {src.url ? <a href={src.url} target="_blank" rel="noopener">{src.who} ↗</a> : <span>{src.who !== 'Source' ? src.who : ''}</span>}
