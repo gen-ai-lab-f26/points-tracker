@@ -146,7 +146,8 @@ export default function Deals() {
                   <p className="deal__big">{commas(d.points_cost)}{/[a-z]/i.test(String(d.points_cost)) ? null : d.program ? <> <span className="muted deal__unit">{d.program}</span></> : ' miles'}</p>
                   {d.taxes_fees && <p className="muted">+ {money(d.taxes_fees)} taxes and fees</p>}
                   {d.travel_dates && !b.includes('cash') && <p className="muted">{d.travel_dates}</p>}
-                  {pointReasons.length > 0 && <p className="muted deal__why">{pointReasons.join(' · ')}</p>}
+                  {pointReasons.filter(r => !/can't reach|no us card/i.test(r)).length > 0 && <p className="muted deal__why">{pointReasons.filter(r => !/can't reach|no us card/i.test(r)).join(' · ')}</p>}
+                  {pointReasons.filter(r => /can't reach|no us card/i.test(r)).map(r => <p key={r} className="deal__warn">{r}</p>)}
                 </section>
               )}
               {b.includes('bonus') && (
@@ -165,7 +166,8 @@ export default function Deals() {
                     </div>
                   )}
                   {d.value && <p className="value">{d.value}</p>}
-                  {pointReasons.length > 0 && <p className="muted deal__why">{pointReasons.join(' · ')}</p>}
+                  {pointReasons.filter(r => !/can't reach|no us card/i.test(r)).length > 0 && <p className="muted deal__why">{pointReasons.filter(r => !/can't reach|no us card/i.test(r)).join(' · ')}</p>}
+                  {pointReasons.filter(r => /can't reach|no us card/i.test(r)).map(r => <p key={r} className="deal__warn">{r}</p>)}
                 </section>
               )}
               {b.includes('card') && (

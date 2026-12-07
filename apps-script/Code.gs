@@ -104,6 +104,7 @@ const AIRLINES = {
   avianca: ['LIFEMILES', 'AVIANCA'],
   etihad: ['ETIHAD'],
   copa: ['CONNECTMILES', 'COPA'],
+  gol: ['GOL SMILES', 'SMILES', 'GOL'],
 };
 
 // Where people flying FROM THE US actually redeem each program (researched Dec 2026: OMAAT, Upgraded Points,
@@ -561,6 +562,16 @@ function scoreDeal_(deal, prof) {
 
   if (cost && reach >= cost) { score += 20; reasons.push('Enough to book'); }
   else if (cost && reach > 0) { reasons.push(`${(cost - reach).toLocaleString()} short`); }
+
+  // an award in a program you can't reach: no miles there and none of your cards transfer to it
+  if (!isTransferBonus && reach === 0 && (air || deal.program)) {
+    const anyCard = air && Object.keys(CARD_PARTNERS).some(c => CARD_PARTNERS[c][air]);
+    const name = deal.program || air;
+    reasons.push(anyCard
+      ? `Can't reach ${name} with your cards`
+      : `No US card transfers to ${name}: only usable if you already have these miles`);
+    score = Math.min(score, 10);
+  }
 
   // cabin
   if (deal.cabin && prof.cabin !== 'any' && String(deal.cabin).toLowerCase().indexOf(prof.cabin) >= 0) score += 5;
