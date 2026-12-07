@@ -1,50 +1,46 @@
 # INTENT.md: one-page product brief
 
-Keep it to one page. Write it first, then update it when testing changes your mind.
-
-**Product:** [Name] · **Team:** [Names] · **Product Page:** [Link]
+**Product:** Points Tracker · **Team:** Evan Hitchcock, Mustafa Mozawalla · **Product Page:** https://gen-ai-lab-f26.github.io/points-tracker/ · **Live app:** https://points-tracker-ivory.vercel.app
 
 ## 1. Who is it for?
 
-*A real person or group you can put the prototype in front of before December 8. Not "students" or "busy professionals."*
-
-- **The person:**
-- **How you'll reach them to test:**
+- **The person:** NYC-based students and young professionals who hold one or more transferable-points credit cards (Amex, Chase, Citi, Capital One, Bilt) and want to use them for flights, but don't follow points blogs and Instagram deal accounts every day.
+- **How you'll reach them to test:** [Names/roles of 2–3 testers, e.g. friends with Amex/Chase cards, members of the NYU Stern Entrepreneurial Exchange Group.]
 
 ## 2. Their workflow today, and with your product
 
-- **Today (before):**
-- **With your product (after):**
+- **Today (before):** Follow several Instagram deal accounts, points blogs and newsletters; notice a transfer bonus or award sale (often days late); work out by hand which of their cards transfer to that airline, at what ratio, and whether their balance is enough; search award sites route by route.
+- **With your product (after):** Set up a profile once (cards, balances, airline miles, home airports, ranked destinations). Deals from Instagram deal accounts and newsletters are pulled in automatically, ranked for them, and show the math ("20,000 Amex → 28,000 Avios with the 40% bonus; short 5,000"). High-value matches arrive as an email. Routes that aren't in the feed can be requested and come back with the cheapest points option.
 
 ## 3. Your core claim
 
-*One sentence a tester could prove wrong.*
+For someone with transferable points, Points Tracker surfaces the deals they can actually use, with the correct points math, faster and with less effort than following deal accounts and working it out by hand.
 
 ## 4. Why not just use a plain AI chat?
 
-*What your product does that pasting the problem into ChatGPT, Claude or Gemini does not.*
+- A chat doesn't know today's deals: Points Tracker continuously ingests Instagram deal accounts and newsletters into a shared feed.
+- A chat doesn't remember your cards, balances and destinations, and doesn't watch for you; Points Tracker matches every new deal against your saved profile and emails you only when it's worth acting on.
+- The points math (which cards reach which airline, at what ratio, plus any bonus) is done by code from a transfer-partner table, not guessed by a model.
 
 ## 5. Where a person checks the AI
 
-*The step where a person reviews or approves before anything is sent, spent, saved or published.*
+The app never transfers points, books, or spends anything. Every alert and route result is information; the user decides whether to transfer and book, on the bank's and airline's own sites. The agent's extracted deals are stored in a Google Sheet the team can inspect and correct.
 
 ## 6. What one run costs
 
-*Run it ten times and divide. In your cube, compare the "On me" credit before and after.*
-
-- **Cost per run:** `$`
-- **How you measured it:**
+- **Cost per run:** `$0.00`
+- **How you measured it:** Every component runs on a free tier: Vercel Hobby (site), Google Apps Script + Sheets + Gmail (backend, database, intake inbox), Muse and Instinct (agents that watch Instagram, parse newsletters and run route searches; free per the team), and free PointsYeah / AwardTool / Going accounts. No paid model API is called anywhere in the code path. [Confirm with the cube "On me" credit before/after 10 runs if required.]
 
 ## 7. Your first 50 users
 
-*Where they are, and how you'd reach them.*
+[Plan, not yet tested:] NYU students with travel cards, starting with the NYU Stern Entrepreneurial Exchange Group, then points/travel communities (r/awardtravel, r/churning). Longer term: partner with mid-size Instagram points creators, whose followers sign up through their link and get personalized versions of the deals the creator already posts.
 
 ## 8. Not building (yet)
 
--
--
--
+- Booking or transferring points on the user's behalf
+- Bank or airline account linking to read balances automatically (users type balances in)
+- Hotel redemptions and non-NYC home airports beyond basic support
 
 ## 9. Riskiest assumption
 
-*The one thing that sinks the product if it's wrong. Test it first.*
+That deals reach users while they are still bookable. Award seats and some fares disappear within hours, and our pipeline adds delay (agent checks every 15–30 min, ingestion every 5 min). If most alerts arrive too late to act on, the product fails.
