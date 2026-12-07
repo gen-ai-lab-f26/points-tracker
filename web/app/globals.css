@@ -131,3 +131,9 @@ select {
 .seg__b:first-child { padding-left: 18px; } .seg__b:last-child { padding-right: 18px; }
 .deal__trip { display: inline-block; margin-left: var(--s-2); padding: 0 8px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--ink); font-size: 12px; font-weight: 500; line-height: 20px; vertical-align: 1px; }
 .deal__trip--unknown { color: var(--muted); border-style: dashed; }
+
+/* profile page */
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 var(--s-4); }
+.profile .card h2 { margin-top: 0; }
+.savebar { position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: var(--s-4); padding: var(--s-4) 0; background: var(--bg); border-top: 1px solid var(--line); margin-top: var(--s-5); }
+.link-quiet { color: var(--muted); font-size: 14px; } .link-quiet:hover { color: var(--ink); }
