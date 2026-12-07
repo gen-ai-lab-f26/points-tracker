@@ -55,6 +55,8 @@ const PLACES = {
              'EUROPE', 'LONDON', 'PARIS', 'MADRID', 'LISBON', 'ROME', 'AMSTERDAM', 'DUBLIN', 'MILAN', 'ATHENS', 'BARCELONA', 'SPAIN', 'IRELAND', 'FRANKFURT', 'ISTANBUL'],
   'dubai': ['DXB', 'DUBAI'],
   'abu dhabi': ['AUH', 'ABU DHABI'],
+  'panama city': ['PTY', 'PANAMA'],
+  'central america': ['PTY', 'SJO', 'LIR', 'GUA', 'SAL', 'TGU', 'MGA', 'BZE', 'CENTRAL AMERICA', 'PANAMA', 'COSTA RICA', 'GUATEMALA', 'BELIZE'],
   'maldives': ['MLE', 'MALDIVES', 'MALE'],
   'india': ['DEL', 'BOM', 'BLR', 'MAA', 'HYD', 'INDIA', 'DELHI', 'MUMBAI'],
   'middle east': ['DOH', 'DXB', 'AUH', 'MIDDLE EAST', 'DOHA', 'DUBAI', 'ABU DHABI'],
@@ -101,6 +103,7 @@ const AIRLINES = {
   ana: ['ANA MILEAGE', 'ALL NIPPON', 'ANA'],
   avianca: ['LIFEMILES', 'AVIANCA'],
   etihad: ['ETIHAD'],
+  copa: ['CONNECTMILES', 'COPA'],
 };
 
 // Where people flying FROM THE US actually redeem each program (researched Dec 2026: OMAAT, Upgraded Points,
@@ -128,6 +131,7 @@ const SWEET_SPOTS = {
   southwest:   ['US domestic', 'Hawaii', 'Mexico', 'Caribbean'],
   avianca:     ['Bogota', 'Colombia', 'South America', 'Europe'],     // Avianca to Colombia; Star partners to Europe
   etihad:      ['Abu Dhabi', 'Middle East', 'India'],
+  copa:        ['Panama City', 'Dubai', 'Central America', 'South America', 'Caribbean'], // Copa via Panama; Emirates business with no surcharges
 };
 
 /** Which list to use: a named Avios airline gets its own hub, not the whole group's. */
@@ -147,8 +151,8 @@ function spotsKey_(program) {
 const CARD_PARTNERS = {
   amex:        { delta: 1, aeroplan: 1, flying_blue: 1, ana: 1, avios: 1, cathay: 0.8, emirates: 0.8, jetblue: 0.8, singapore: 1, virgin: 1 },
   chase:       { united: 1, jetblue: 1, southwest: 1, avios: 1, flying_blue: 1, aeroplan: 1, virgin: 1, singapore: 1, cathay: 1 },
-  citi:        { aa: 1, flying_blue: 1, cathay: 1, emirates: 0.8, jetblue: 1, avios: 1, singapore: 1, turkish: 1, virgin: 1 },
-  capital_one: { aeroplan: 1, flying_blue: 1, avios: 1, cathay: 1, emirates: 0.75, jetblue: 0.6, singapore: 1, turkish: 1, virgin: 1 },
+  citi:        { copa: 1, aa: 1, flying_blue: 1, cathay: 1, emirates: 0.8, jetblue: 1, avios: 1, singapore: 1, turkish: 1, virgin: 1 },
+  capital_one: { copa: 0.75, aeroplan: 1, flying_blue: 1, avios: 1, cathay: 1, emirates: 0.75, jetblue: 0.6, singapore: 1, turkish: 1, virgin: 1 },
   bilt:        { alaska: 1, avios: 1, aeroplan: 1, flying_blue: 1, cathay: 1, emirates: 1, jetblue: 1, southwest: 1, turkish: 1, united: 1, virgin: 1 },
 };
 
@@ -483,7 +487,7 @@ function fromHome_(origin, prof) {
     return city ? placeMatch_(origin, city) : false;
   });
 }
-const REGIONS = ['japan', 'europe', 'southeast asia', 'hawaii', 'middle east', 'south america', 'caribbean', 'mexico', 'canada', 'india', 'colombia', 'spain', 'ireland', 'maldives'];
+const REGIONS = ['japan', 'europe', 'southeast asia', 'hawaii', 'middle east', 'south america', 'caribbean', 'mexico', 'canada', 'india', 'colombia', 'spain', 'ireland', 'maldives', 'central america'];
 
 /** Returns { score, reasons[], value } for one deal + one profile. */
 function scoreDeal_(deal, prof) {
