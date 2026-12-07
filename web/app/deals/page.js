@@ -3,6 +3,13 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, getEmail } from '../../lib/client';
 
+// Sheets stores "$5.60" as the number 5.6: put the dollar sign and cents back
+const money = v => {
+  const t = String(v ?? '').trim();
+  if (!t || /[$€£]/.test(t) || /[a-z]/i.test(t)) return t;
+  const n = Number(t.replace(/,/g, ''));
+  return Number.isFinite(n) ? '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : t;
+};
 const cap = s => (s ? String(s)[0].toUpperCase() + String(s).slice(1) : '');
 
 function badge(score) {
@@ -88,17 +95,16 @@ export default function Deals() {
               {b.includes('cash') && (
                 <section className="deal__block">
                   <p className="deal__label">Cash</p>
-                  <p className="deal__big">{d.cash_price}</p>
+                  <p className="deal__big">{money(d.cash_price)}</p>
                   {d.travel_dates && <p className="muted">{d.travel_dates}</p>}
                 </section>
               )}
               {b.includes('points') && (
                 <section className="deal__block">
                   <p className="deal__label">Points</p>
-                  <p className="deal__big">{d.points_cost} {d.program ? <span className="muted deal__unit">{d.program}</span> : 'miles'}</p>
-                  {d.taxes_fees && <p className="muted">+ {d.taxes_fees} taxes and fees</p>}
+                  <p className="deal__big">{d.points_cost}{/[a-z]/i.test(String(d.points_cost)) ? null : d.program ? <> <span className="muted deal__unit">{d.program}</span></> : ' miles'}</p>
+                  {d.taxes_fees && <p className="muted">+ {money(d.taxes_fees)} taxes and fees</p>}
                   {d.travel_dates && !b.includes('cash') && <p className="muted">{d.travel_dates}</p>}
-                  {d.value && <p className="value">{d.value}</p>}
                   {pointReasons.length > 0 && <p className="muted deal__why">{pointReasons.join(' · ')}</p>}
                 </section>
               )}
