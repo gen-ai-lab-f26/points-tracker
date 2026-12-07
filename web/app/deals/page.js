@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, getEmail } from '../../lib/client';
-import { airlinesFor, banksFor } from '../../lib/airlines';
+import { airlinesFor, banksFor, bookingFor } from '../../lib/airlines';
 
 // thousands get commas everywhere a points or price figure shows ("35000" -> "35,000"); years and dates are left alone
 const commas = v => String(v ?? '').replace(/(?<![\d.,])(\d{4,})(?![\d,])/g, m => Number(m).toLocaleString('en-US'));
@@ -141,7 +141,13 @@ export default function Deals() {
                 {(d.origin || d.destination) && d.program && <p className="muted deal__sub">{d.program}{d.cabin && !prem ? ` · ${cap(d.cabin)}` : ''}</p>}
               </div>
               <div className="deal__meta">
-                {email && <span className={'score ' + cls}>{label}</span>}
+                {email && (() => {
+                  const kind = b.includes('bonus') ? 'bonus' : b.includes('card') ? 'card' : b.includes('points') ? 'award' : 'cash';
+                  const go = bookingFor(d, kind);
+                  return go
+                    ? <a className={'score score--link ' + cls} href={go.href} target="_blank" rel="noopener noreferrer" title={go.label} aria-label={`${label}: ${go.label}`}>{label}<span className="score__go" aria-hidden="true">↗</span></a>
+                    : <span className={'score ' + cls}>{label}</span>;
+                })()}
                 {d.received_at && <time className="deal__added" dateTime={new Date(d.received_at).toISOString?.()} title={new Date(d.received_at).toLocaleString()}>{addedAgo(d.received_at)}</time>}
               </div>
             </header>
