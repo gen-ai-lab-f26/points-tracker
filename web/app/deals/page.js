@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { api, getEmail } from '../lib/client';
+import { api, getEmail } from '../../lib/client';
 
 function badge(score) {
   if (score >= 70) return ['hot', 'Act now'];

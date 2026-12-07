@@ -75,7 +75,7 @@ export default function Onboarding() {
     setSaving(false);
     if (r.error) return setErr(r.error);
     setEmail(p.email.toLowerCase().trim());
-    router.push('/');
+    router.push('/deals');
   }
 
   return (
