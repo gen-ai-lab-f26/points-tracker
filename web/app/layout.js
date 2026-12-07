@@ -22,7 +22,7 @@ export default function RootLayout({ children }) {
             <nav className="nav__links" aria-label="App">
               <Link href="/deals">Deals</Link>
               <Link href="/route">Search a route</Link>
-              <Link href="/onboarding">Profile</Link>
+              <Link href="/profile">Profile</Link>
             </nav>
           </div>
         </header>

@@ -2,33 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, getEmail, setEmail } from '../../lib/client';
-
-const AIRPORTS = ['JFK', 'EWR', 'LGA'];
-const CURRENCIES = [
-  ['amex', 'Amex Membership Rewards'],
-  ['chase', 'Chase Ultimate Rewards'],
-  ['citi', 'Citi ThankYou'],
-  ['capital_one', 'Capital One Miles'],
-  ['bilt', 'Bilt Rewards'],
-];
-const AIRLINES = [
-  ['aa', 'American AAdvantage'],
-  ['delta', 'Delta SkyMiles'],
-  ['united', 'United MileagePlus'],
-  ['jetblue', 'JetBlue TrueBlue'],
-  ['alaska', 'Alaska / Hawaiian Atmos'],
-  ['southwest', 'Southwest Rapid Rewards'],
-  ['avios', 'Avios (BA, Iberia, Aer Lingus, Qatar)'],
-  ['flying_blue', 'Air France-KLM Flying Blue'],
-  ['aeroplan', 'Air Canada Aeroplan'],
-  ['virgin', 'Virgin Atlantic Flying Club'],
-  ['emirates', 'Emirates Skywards'],
-  ['singapore', 'Singapore KrisFlyer'],
-  ['turkish', 'Turkish Miles&Smiles'],
-  ['cathay', 'Cathay Asia Miles'],
-  ['ana', 'ANA Mileage Club'],
-];
-const SUGGESTED = ['Tokyo', 'Bangkok', 'Lisbon', 'London', 'Paris', 'Rome', 'Seoul', 'Japan', 'Europe', 'Southeast Asia'];
+import { AIRPORTS, CURRENCIES, AIRLINES, SUGGESTED } from '../../lib/profile';
 
 const blank = {
   email: '', name: '', home_airports: ['JFK', 'EWR', 'LGA'], balances: {},
@@ -45,6 +19,7 @@ export default function Onboarding() {
 
   useEffect(() => {
     const e = getEmail();
+    if (e) { router.replace('/profile'); return; }
     if (!e) return;
     api.get({ action: 'getProfile', email: e }).then(r => { if (r.profile) setP({ ...blank, ...r.profile }); });
   }, []);

@@ -5,3 +5,4 @@ export const api = {
 };
 export function getEmail() { try { return localStorage.getItem('pt_email') || ''; } catch { return ''; } }
 export function setEmail(e) { try { localStorage.setItem('pt_email', e); } catch {} }
+export function clearEmail() { try { localStorage.removeItem('pt_email'); } catch {} }
