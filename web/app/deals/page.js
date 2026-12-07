@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, getEmail } from '../../lib/client';
+import { airlinesFor } from '../../lib/airlines';
 
 // thousands get commas everywhere a points or price figure shows ("35000" -> "35,000"); years and dates are left alone
 const commas = v => String(v ?? '').replace(/(?<![\d.,])(\d{4,})(?![\d,])/g, m => Number(m).toLocaleString('en-US'));
@@ -16,7 +17,11 @@ const money = v => {
   return Number.isFinite(n) ? '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : t;
 };
 // business or first: flagged so it stands out from the economy deals
-const premium = d => (String(d.cabin || '') + ' ' + String(d.summary || '') + ' ' + String(d.type || '')).match(/\b(business|first)\b(?! (?:half|week|of|time|come|year|month))/i);
+const premium = d => {
+  if (groupOf(d) !== 'flights') return null; // only flights have a cabin
+  const cabin = String(d.cabin || '').match(/\b(business|first)\b/i);
+  return cabin || String(d.summary || '').match(/\b(business|first)[\s-]class\b/i);
+};
 // round trip or one way, read from the price, points, dates and summary ("Not stated" when nobody says)
 const tripOf = d => {
   const t = [d.cash_price, d.points_cost, d.travel_dates, d.summary, d.taxes_fees].join(' ').toLowerCase();
@@ -101,6 +106,15 @@ export default function Deals() {
           <article className={'card deal' + (prem ? ' deal--premium' : '')} key={d.id}>
             <header className="deal__head">
               <div>
+                {(() => { const al = airlinesFor(d.program); return al.length ? (
+                  <div className="airlines" aria-label="Airlines">
+                    {al.map(a => (
+                      <span className="airline" key={a.key}>
+                        {a.logo ? <img className="airline__logo" src={`/logos/${a.logo}.svg`} alt="" /> : <span className="airline__tile" aria-hidden="true">{a.tile}</span>}
+                        <span className="airline__name">{a.name}</span>
+                      </span>
+                    ))}
+                  </div>) : null; })()}
                 <p className="deal__type">{cap(d.type) || 'Deal'}{groupOf(d) === 'flights' && <span className={'deal__trip' + (tripOf(d) === 'Not stated' ? ' deal__trip--unknown' : '')}>{tripOf(d)}</span>}{prem && <span className="deal__cabin">{prem}</span>}</p>
                 <h2 className="deal__title">
                   {d.origin || d.destination ? `${d.origin || '?'} → ${d.destination || '?'}` : (d.program || d.summary)}
