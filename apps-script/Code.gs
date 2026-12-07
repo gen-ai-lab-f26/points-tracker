@@ -208,7 +208,7 @@ function parseDeal_(body, messageId, date) {
     type: clean_(f['type']),
     program: clean_(f['program']),
     transfer_from: clean_(f['transfer from']),
-    bonus_pct: clean_(f['bonus %'] || f['bonus']),
+    bonus_pct: pct_(clean_(f['bonus %'] || f['bonus'])) || clean_(f['bonus %'] || f['bonus']),
     origin: clean_(f['origin']),
     destination: clean_(f['destination']),
     cabin: clean_(f['cabin']),
@@ -237,7 +237,8 @@ function parseInstinct_(subject, body, messageId, date) {
   const text = headline + ' ' + body;
 
   const link = (body.match(/https?:\/\/\S+/) || [''])[0];
-  const summary = lines.find(l => !/^[-•*]/.test(l) && !/^https?:/.test(l) && !/:\s*$/.test(l)) || headline;
+  const paras = body.split(/\r?\n\s*\r?\n/).map(p => p.split(/\r?\n/).map(l => l.trim()).join(' ').trim()).filter(Boolean);
+  const summary = paras.find(p => !/^[-•*]/.test(p) && !/^https?:/.test(p) && !/:\s*$/.test(p)) || headline;
 
   let origin = '', destination = '';
   const route = get('route', 'flight', 'flights');
@@ -249,7 +250,7 @@ function parseInstinct_(subject, body, messageId, date) {
     const pm = headline.match(/ to (.+?)(?:\s*\(|,|$)/i);
     program = pm ? pm[1].trim() : '';
   }
-  const bonus = get('bonus %', 'percent', 'bonus') || ((headline.match(/(\d{1,3})\s*%/) || [])[1] || '');
+  const bonus = pct_(get('bonus %', 'percent', 'bonus')) || pct_(headline) || pct_(summary);
   const cur = currencyOf_(get('transfer from', 'from', 'bank') || headline);
   const pts = get('points', 'miles', 'points cost', 'award price') ||
     ((text.match(/([\d,.]+\s*k?)\s*(?:miles|points|avios)/i) || [])[1] || '');
@@ -259,9 +260,9 @@ function parseInstinct_(subject, body, messageId, date) {
     id: 'D' + Utilities.getUuid().slice(0, 8),
     received_at: date,
     type,
-    program: type === 'card offer' ? (get('card') || headline) : program,
+    program: type === 'card offer' ? (get('card') || headline) : (type === 'transfer bonus' ? cleanProgram_(program) : program),
     transfer_from: type === 'transfer bonus' ? (cur || '') : '',
-    bonus_pct: type === 'transfer bonus' ? String(bonus).replace(/[^\d]/g, '') + (bonus ? '%' : '') : get('bonus'),
+    bonus_pct: type === 'transfer bonus' ? bonus : get('bonus'),
     origin, destination,
     cabin: get('cabin', 'class'),
     points_cost: type === 'award deal' ? pts : '',
@@ -276,12 +277,48 @@ function parseInstinct_(subject, body, messageId, date) {
   };
 }
 
+/** First real percentage in a text ("10%, Dec 1–16, 2026" -> "10%"); '' when there is none or it is absurd. */
+function pct_(v) {
+  const t = String(v || '');
+  const m = t.match(/(?<![\d.])(\d{1,3}(?:\.\d+)?)\s*%/);
+  if (m && Number(m[1]) > 0 && Number(m[1]) <= 300) return m[1] + '%';
+  const n = t.match(/^\s*(\d{1,3}(?:\.\d+)?)\s*$/);
+  return n && Number(n[1]) > 0 && Number(n[1]) <= 300 ? n[1] + '%' : '';
+}
+
+/** "Amex MR to Avianca LifeMiles" -> "Avianca LifeMiles" (the program the points land in). */
+function cleanProgram_(p) {
+  const t = String(p || '').trim();
+  const m = t.match(/^.*\bto\s+(.+)$/i);
+  return m ? m[1].trim() : t;
+}
+
+/** A date cell (Sheets turns "Dec 16" into a Date) back into "Dec 16, 2026". */
+function fmtDate_(v) {
+  if (v instanceof Date && !isNaN(v)) return Utilities.formatDate(v, 'America/New_York', 'MMM d, yyyy');
+  const s = String(v || '');
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) { const d = new Date(s); if (!isNaN(d)) return Utilities.formatDate(d, 'America/New_York', 'MMM d, yyyy'); }
+  return s;
+}
+
+/** Clean a stored deal for display and scoring (fixes rows saved before the parser fixes). */
+function tidyDeal_(d) {
+  const tb = /transfer/i.test(d.type);
+  return Object.assign({}, d, {
+    bonus_pct: tb ? (pct_(d.bonus_pct) || pct_(d.summary)) : d.bonus_pct,
+    program: tb ? cleanProgram_(d.program) : d.program,
+    expires: fmtDate_(d.expires),
+    travel_dates: fmtDate_(d.travel_dates),
+    posted_at: fmtDate_(d.posted_at),
+  });
+}
+
 /** Same deal from two sources (or a repost) gets the same key. */
 function dealKey_(d) {
   const n = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   const t = String(d.type || '').toLowerCase();
   if (/transfer/.test(t)) {
-    return ['tb', currencyOf_(d.transfer_from) || n(d.transfer_from), airlineOf_(d.program) || n(d.program), num_(d.bonus_pct)].join('|');
+    return ['tb', currencyOf_(d.transfer_from) || n(d.transfer_from), airlineOf_(cleanProgram_(d.program)) || n(cleanProgram_(d.program)), num_(pct_(d.bonus_pct))].join('|');
   }
   if (d.origin && d.destination) {
     return ['rt', n(d.origin).slice(0, 12), n(d.destination).slice(0, 12), num_(d.points_cost) || num_(d.cash_price) || ''].join('|');
@@ -380,7 +417,7 @@ function scoreDeal_(deal, prof) {
   const airBal = air ? Number(prof.balances['air_' + air] || 0) : 0;
   const cost = num_(deal.points_cost);
   const bonusCur = currencyOf_(deal.transfer_from);
-  const bonus = num_(deal.bonus_pct) || 0;
+  const bonus = num_(pct_(deal.bonus_pct)) || 0;
   const isTransferBonus = /transfer/i.test(deal.type);
 
   let reach = airBal;
@@ -422,7 +459,7 @@ function sendAlerts_(deals) {
 
   profiles.forEach(prof => {
     if (!prof.email || prof.alert_mode === 'none' || prof.alert_mode === 'digest') return;
-    deals.forEach(deal => {
+    deals.map(tidyDeal_).forEach(deal => {
       const key = prof.email + '|' + deal.id;
       if (sent.has(key)) return;
       const s = scoreDeal_(deal, prof);
@@ -506,7 +543,7 @@ function saveProfile_(p) {
 
 function getDeals_(email, all) {
   const prof = email ? getProfile_(email) : null;
-  const deals = rows_('Deals').map(d => { delete d._row; delete d.message_id; return d; });
+  const deals = rows_('Deals').map(d => { delete d._row; delete d.message_id; return tidyDeal_(d); });
   const out = deals.map(d => {
     const s = prof ? scoreDeal_(d, prof) : { score: 0, reasons: [], value: '' };
     return Object.assign(d, { score: s.score, reasons: s.reasons, value: s.value });

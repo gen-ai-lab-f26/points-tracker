@@ -51,7 +51,7 @@ export default function Deals() {
         return (
           <div className="card" key={d.id}>
             <div className="row" style={{ justifyContent: 'space-between' }}>
-              <strong>{d.type || 'Deal'}{d.program ? ` · ${d.program}` : ''}</strong>
+              <strong>{d.type ? d.type[0].toUpperCase() + d.type.slice(1) : 'Deal'}{d.program ? ` · ${d.program}` : ''}</strong>
               {email && <span className={'score ' + cls}>{label}</span>}
             </div>
             {(d.origin || d.destination) && <div style={{ marginTop: 4 }}>{d.origin || '?'} → {d.destination || '?'}{d.cabin ? ` · ${d.cabin}` : ''}</div>}
