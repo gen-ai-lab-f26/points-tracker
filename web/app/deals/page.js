@@ -10,6 +10,8 @@ const money = v => {
   const n = Number(t.replace(/,/g, ''));
   return Number.isFinite(n) ? '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : t;
 };
+// business or first: flagged so it stands out from the economy deals
+const premium = d => (String(d.cabin || '') + ' ' + String(d.summary || '') + ' ' + String(d.type || '')).match(/\b(business|first)\b(?! (?:half|week|of|time|come|year|month))/i);
 const cap = s => (s ? String(s)[0].toUpperCase() + String(s).slice(1) : '');
 
 function badge(score) {
@@ -76,17 +78,18 @@ export default function Deals() {
         const [cls, label] = badge(d.score);
         const b = blocks(d);
         const src = sourceLink(d.source);
+        const p = premium(d); const prem = p ? cap(p[1].toLowerCase()) + ' class' : '';
         const placeReasons = (d.reasons || []).filter(r => /destination|airport/.test(r));
         const pointReasons = (d.reasons || []).filter(r => !/destination|airport/.test(r));
         return (
-          <article className="card deal" key={d.id}>
+          <article className={'card deal' + (prem ? ' deal--premium' : '')} key={d.id}>
             <header className="deal__head">
               <div>
-                <p className="deal__type">{cap(d.type) || 'Deal'}</p>
+                <p className="deal__type">{cap(d.type) || 'Deal'}{prem && <span className="deal__cabin">{prem}</span>}</p>
                 <h2 className="deal__title">
                   {d.origin || d.destination ? `${d.origin || '?'} → ${d.destination || '?'}` : (d.program || d.summary)}
                 </h2>
-                {(d.origin || d.destination) && d.program && <p className="muted deal__sub">{d.program}{d.cabin ? ` · ${cap(d.cabin)}` : ''}</p>}
+                {(d.origin || d.destination) && d.program && <p className="muted deal__sub">{d.program}{d.cabin && !prem ? ` · ${cap(d.cabin)}` : ''}</p>}
               </div>
               {email && <span className={'score ' + cls}>{label}</span>}
             </header>
