@@ -82,6 +82,17 @@ const AIRLINES = {
   ana: ['ANA MILEAGE', 'ALL NIPPON', 'ANA'],
 };
 
+// Card currency -> airline transfer ratios (airline miles per 1 card point).
+// Source: US Credit Card Guide / AwardClaw / CreditCardChurning charts, Nov 2026. Re-check every few months.
+// Avios (BA, Iberia, Aer Lingus, Qatar) is one pool: Avios can be moved between those accounts.
+const CARD_PARTNERS = {
+  amex:        { delta: 1, aeroplan: 1, flying_blue: 1, ana: 1, avios: 1, cathay: 0.8, emirates: 0.8, jetblue: 0.8, singapore: 1, virgin: 1 },
+  chase:       { united: 1, jetblue: 1, southwest: 1, avios: 1, flying_blue: 1, aeroplan: 1, virgin: 1, singapore: 1, cathay: 1 },
+  citi:        { aa: 1, flying_blue: 1, cathay: 1, emirates: 0.8, jetblue: 1, avios: 1, singapore: 1, turkish: 1, virgin: 1 },
+  capital_one: { aeroplan: 1, flying_blue: 1, avios: 1, cathay: 1, emirates: 0.75, jetblue: 0.6, singapore: 1, turkish: 1, virgin: 1 },
+  bilt:        { alaska: 1, avios: 1, aeroplan: 1, flying_blue: 1, cathay: 1, emirates: 1, jetblue: 1, southwest: 1, turkish: 1, united: 1, virgin: 1 },
+};
+
 // ---------- SETUP (run once) ----------
 function setup() {
   const ss = SpreadsheetApp.getActive();
@@ -289,34 +300,40 @@ function scoreDeal_(deal, prof) {
     score += 5;
   }
 
-  // airline miles already held in the deal's program
+  // what you can reach in the deal's program: miles you hold + every card that transfers there
   const air = airlineOf_(deal.program);
   const airBal = air ? Number(prof.balances['air_' + air] || 0) : 0;
   const cost = num_(deal.points_cost);
+  const bonusCur = currencyOf_(deal.transfer_from);
+  const bonus = num_(deal.bonus_pct) || 0;
+  const isTransferBonus = /transfer/i.test(deal.type);
 
-  // card currency held (transfer source)
-  const cur = currencyOf_(deal.transfer_from);
-  const bal = cur ? Number(prof.balances[cur] || 0) : 0;
-  let converted = 0;
-  if (cur && bal > 0) {
-    const bonus = num_(deal.bonus_pct) || 0;
-    converted = Math.round(bal * (1 + bonus / 100));
-    score += /transfer/i.test(deal.type) ? 70 : 25;
-    reasons.push(`you hold ${cur.replace('_', ' ')}`);
-    value = `${bal.toLocaleString()} ${cur.replace('_', ' ')} → ${converted.toLocaleString()} ${deal.program || 'miles'}`;
+  let reach = airBal;
+  const parts = [];
+  if (airBal > 0) parts.push(`${airBal.toLocaleString()} already in ${deal.program || air}`);
+
+  // card sources: partner map for the deal's airline, or the bonus's named card
+  const cards = Object.keys(CARD_PARTNERS).filter(c =>
+    Number(prof.balances[c] || 0) > 0 && ((air && CARD_PARTNERS[c][air]) || c === bonusCur));
+  cards.forEach(c => {
+    const bal = Number(prof.balances[c] || 0);
+    const ratio = (air && CARD_PARTNERS[c][air]) || 1;
+    const b = (c === bonusCur) ? bonus : 0;
+    const miles = Math.round(bal * ratio * (1 + b / 100));
+    reach += miles;
+    parts.push(`${bal.toLocaleString()} ${c.replace('_', ' ')} → ${miles.toLocaleString()}${b ? ` (with ${b}% bonus)` : ''}${ratio !== 1 ? ` at ${ratio}:1` : ''}`);
+  });
+
+  if (isTransferBonus && bonusCur && cards.indexOf(bonusCur) >= 0) {
+    score += 70; reasons.push(`bonus on ${bonusCur.replace('_', ' ')}, which you hold`);
+  } else if (cards.length) {
+    score += 20; reasons.push(`reachable via ${cards.map(c => c.replace('_', ' ')).join(' + ')}`);
   }
+  if (airBal > 0) { score += 25; reasons.push(`you have ${deal.program || air} miles`); }
 
-  if (airBal > 0) {
-    score += /transfer/i.test(deal.type) && !(cur && bal > 0) ? 30 : 25;
-    reasons.push(`you have ${airBal.toLocaleString()} ${deal.program || air} miles`);
-    const total = airBal + converted;
-    value = converted
-      ? `${value} (+${airBal.toLocaleString()} already = ${total.toLocaleString()})`
-      : `You have ${airBal.toLocaleString()} ${deal.program || 'miles'}`;
-  }
-
-  if (cost && (airBal + converted) >= cost) { score += 20; reasons.push('you can afford it'); }
-  else if (cost && (airBal + converted) > 0) { reasons.push(`short ${(cost - airBal - converted).toLocaleString()}`); }
+  if (parts.length) value = `${parts.join(' + ')} = ${reach.toLocaleString()} ${deal.program || 'miles'}`;
+  if (cost && reach >= cost) { score += 20; reasons.push('you can afford it'); }
+  else if (cost && reach > 0) { reasons.push(`short ${(cost - reach).toLocaleString()}`); }
 
   // cabin
   if (deal.cabin && prof.cabin !== 'any' && String(deal.cabin).toLowerCase().indexOf(prof.cabin) >= 0) score += 5;
