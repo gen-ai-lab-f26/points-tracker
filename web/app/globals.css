@@ -88,3 +88,11 @@ button:disabled { opacity: .45; cursor: default; transform: none; filter: none; 
 .deal-group__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-4); border-bottom: 1px solid var(--line); padding-bottom: var(--s-3); margin-bottom: var(--s-2); }
 .deal-group__head h2 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
 .deal-group__head .muted { font-size: 14px; }
+
+/* deal type tabs: one at a time */
+.deal-tab { height: 36px; padding: 0 var(--s-4); background: transparent; color: var(--ink); border: 1px solid var(--line-strong); font-size: 14px; }
+.deal-tab:hover { filter: none; border-color: var(--accent); }
+.deal-tab.is-on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.deal-tab__n { opacity: .7; font-weight: 400; }
+.deal-group { margin-top: var(--s-4); }
+.deal-group__note { font-size: 14px; }
