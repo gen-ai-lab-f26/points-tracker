@@ -17,6 +17,14 @@ const money = v => {
 };
 // business or first: flagged so it stands out from the economy deals
 const premium = d => (String(d.cabin || '') + ' ' + String(d.summary || '') + ' ' + String(d.type || '')).match(/\b(business|first)\b(?! (?:half|week|of|time|come|year|month))/i);
+// round trip or one way, read from the price, points, dates and summary ("Not stated" when nobody says)
+const tripOf = d => {
+  const t = [d.cash_price, d.points_cost, d.travel_dates, d.summary, d.taxes_fees].join(' ').toLowerCase();
+  if (/round[\s-]?trip|\breturn\b|\brt\b/.test(t)) return 'Round trip';
+  if (/one[\s-]?way|\bow\b/.test(t)) return 'One way';
+  return 'Not stated';
+};
+const stripTrip = v => String(v ?? '').replace(/\s*(round[\s-]?trip|one[\s-]?way)\b/ig, '').trim();
 const cap = s => (s ? String(s)[0].toUpperCase() + String(s).slice(1) : '');
 
 function badge(score) {
@@ -93,7 +101,7 @@ export default function Deals() {
           <article className={'card deal' + (prem ? ' deal--premium' : '')} key={d.id}>
             <header className="deal__head">
               <div>
-                <p className="deal__type">{cap(d.type) || 'Deal'}{prem && <span className="deal__cabin">{prem}</span>}</p>
+                <p className="deal__type">{cap(d.type) || 'Deal'}{groupOf(d) === 'flights' && <span className={'deal__trip' + (tripOf(d) === 'Not stated' ? ' deal__trip--unknown' : '')}>{tripOf(d)}</span>}{prem && <span className="deal__cabin">{prem}</span>}</p>
                 <h2 className="deal__title">
                   {d.origin || d.destination ? `${d.origin || '?'} → ${d.destination || '?'}` : (d.program || d.summary)}
                 </h2>
@@ -106,7 +114,7 @@ export default function Deals() {
               {b.includes('cash') && (
                 <section className="deal__block">
                   <p className="deal__label">Cash</p>
-                  <p className="deal__big">{textNums(commas(money(d.cash_price)))}</p>
+                  <p className="deal__big">{textNums(commas(money(stripTrip(d.cash_price))))}</p>
                   {d.travel_dates && <p className="muted">{d.travel_dates}</p>}
                 </section>
               )}
