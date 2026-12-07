@@ -57,14 +57,11 @@ export default function RouteSearch() {
       </form>
 
       {options.length > 0 && <>
-        <h2>Cheapest points options</h2>
+        <h2>Top results</h2>
         {options.map((o, i) => (
           <div className="card" key={i}>
-            <div className="row" style={{ justifyContent: 'space-between' }}>
-              <strong>{o.points} {o.program}</strong>
-              <span className={'score ' + (i === 0 ? 'hot' : 'cold')}>{i === 0 ? 'Cheapest' : `Option ${i + 1}`}</span>
-            </div>
-            <div className="muted" style={{ fontSize: 14 }}>{o.from} → {o.to} · {o.cabin} · {o.stops} · {o.when} · + {o.taxes} taxes</div>
+            <strong>{o.points} {o.program}</strong>
+            <div className="muted" style={{ fontSize: 14 }}>{o.from} → {o.to} · {o.cabin} · {o.stops.replace(/^1 stop\(s\)$/, '1 stop').replace(/stop\(s\)/, 'stops')} · {o.when} · + {o.taxes} taxes</div>
             {o.banks && <div className="muted" style={{ fontSize: 14, marginTop: 4 }}>Transfer from: {o.banks}</div>}
             {o.link && <a className="value" href={o.link} target="_blank" rel="noopener">See dates and flights on PointsYeah</a>}
           </div>
