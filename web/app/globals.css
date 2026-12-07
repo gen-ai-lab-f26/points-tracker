@@ -155,3 +155,16 @@ select {
 .score--link.cold:hover,.score--link.warm:hover{background:rgba(255,255,255,.06)}
 .score--link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .score__go{font-size:12px;line-height:1}
+.alliance{margin-top:var(--s-3);padding:var(--s-3) var(--s-4);border:1px solid var(--line);border-radius:12px}
+.alliance__head{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin:0 0 10px}
+.alliance__mark{width:22px;height:22px;border-radius:6px;background:#fff;padding:2px;box-sizing:border-box;object-fit:contain}
+.alliance__grid{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.alliance__m{width:30px;height:30px;border-radius:7px;background:#fff;display:flex;align-items:center;justify-content:center;transition:transform .15s ease}
+.alliance__m:hover{transform:translateY(-2px)}
+.alliance__m img{width:22px;height:22px;object-fit:contain}
+.alliance__m--text{width:auto;padding:0 8px;background:transparent;border:1px solid var(--line)}
+.alliance__m--text span{font-size:11px;color:var(--ink);white-space:nowrap}
+.alliance__mark{width:26px;height:26px}
+.alliance__m{position:relative}
+.alliance__m[data-name]:hover::after,.alliance__m[data-name]:focus-visible::after{content:attr(data-name);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#000;color:#fff;font-size:11px;padding:4px 8px;border-radius:6px;white-space:nowrap;pointer-events:none;z-index:5}
+.alliance__m:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
