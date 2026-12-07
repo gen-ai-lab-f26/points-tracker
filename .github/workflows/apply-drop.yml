@@ -1,0 +1,32 @@
+name: Apply drop
+# Upload _drop/update.zip (paths relative to the repo root) and optionally _drop/delete.txt (one path per line).
+# This unpacks it, removes the listed files, commits, and starts both deploys.
+on:
+  push:
+    branches: [main]
+    paths: ['_drop/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack and clean up
+        run: |
+          if [ -f _drop/update.zip ]; then unzip -o _drop/update.zip -d .; fi
+          if [ -f _drop/delete.txt ]; then while IFS= read -r f; do [ -n "$f" ] && git rm -rf --ignore-unmatch -- "$f"; done < _drop/delete.txt; fi
+          git rm -rf --ignore-unmatch _drop
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Apply drop: ${{ github.event.head_commit.message }}"
+          git push
+      - name: Deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run deploy-web.yml --ref main
+          gh workflow run deploy-apps-script.yml --ref main
