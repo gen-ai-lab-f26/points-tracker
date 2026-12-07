@@ -110,7 +110,7 @@ export default function Deals() {
                   <div className="airlines" aria-label="Airlines">
                     {al.map(a => (
                       <span className="airline" key={a.key}>
-                        {a.logo ? <img className="airline__logo" src={`/logos/${a.logo}.svg`} alt="" /> : <span className="airline__tile" aria-hidden="true">{a.tile}</span>}
+                        {a.logo ? <img className="airline__logo" src={`/logos/${a.logo.includes('.') ? a.logo : a.logo + '.svg'}`} alt="" /> : <span className="airline__tile" aria-hidden="true">{a.tile}</span>}
                         <span className="airline__name">{a.name}</span>
                       </span>
                     ))}
@@ -148,7 +148,7 @@ export default function Deals() {
                   {d.expires && <p className="muted">Ends {d.expires}</p>}
                   {d.spots && d.spots.length > 0 && (
                     <div className="spots">
-                      <span className="spots__label">Popular uses</span>
+                      <span className="spots__label">Popular destinations from the US</span>
                       {d.spots.slice().sort((a, b) => (a.priority || 99) - (b.priority || 99)).map(x => (
                         <span key={x.place} className={'spot' + (x.priority ? ' spot--mine' : '')} title={x.priority ? `Your #${x.priority} destination` : undefined}>
                           {x.place}{x.priority ? <span className="spot__n">#{x.priority}</span> : null}

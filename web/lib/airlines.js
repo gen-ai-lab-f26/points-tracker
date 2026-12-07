@@ -4,11 +4,13 @@ const A = {
   aa: { name: 'American Airlines', logo: 'aa' }, delta: { name: 'Delta', logo: 'delta' }, united: { name: 'United', logo: 'united' },
   jetblue: { name: 'JetBlue', logo: 'jetblue' }, southwest: { name: 'Southwest', logo: 'southwest' },
   ba: { name: 'British Airways', logo: 'ba' }, iberia: { name: 'Iberia', logo: 'iberia' }, qatar: { name: 'Qatar Airways', logo: 'qatar' },
-  aerlingus: { name: 'Aer Lingus', tile: 'EI' }, airfrance: { name: 'Air France', logo: 'airfrance' }, klm: { name: 'KLM', logo: 'klm' },
+  aerlingus: { name: 'Aer Lingus', logo: 'aerlingus' }, airfrance: { name: 'Air France', logo: 'airfrance' }, klm: { name: 'KLM', logo: 'klm' },
   aircanada: { name: 'Air Canada', logo: 'aircanada' }, virgin: { name: 'Virgin Atlantic', logo: 'virgin' }, emirates: { name: 'Emirates', logo: 'emirates' },
   singapore: { name: 'Singapore Airlines', logo: 'singapore' }, turkish: { name: 'Turkish Airlines', logo: 'turkish' }, ana: { name: 'ANA', logo: 'ana' },
   avianca: { name: 'Avianca', logo: 'avianca' }, jal: { name: 'Japan Airlines', logo: 'jal' },
-  alaska: { name: 'Alaska Airlines', tile: 'AS' }, hawaiian: { name: 'Hawaiian Airlines', tile: 'HA' }, cathay: { name: 'Cathay Pacific', tile: 'CX' },
+  alaska: { name: 'Alaska Airlines', logo: 'alaska.png' }, hawaiian: { name: 'Hawaiian Airlines', logo: 'hawaiian.png' }, cathay: { name: 'Cathay Pacific', tile: 'CX' },
+  etihad: { name: 'Etihad', logo: 'etihad' }, lufthansa: { name: 'Lufthansa', logo: 'lufthansa' }, qantas: { name: 'Qantas', logo: 'qantas' },
+  aeromexico: { name: 'Aeromexico', logo: 'aeromexico' }, copa: { name: 'Copa Airlines', logo: 'copa' },
   marriott: { name: 'Marriott', logo: 'marriott' }, hilton: { name: 'Hilton', logo: 'hilton' },
 };
 // order matters: a specific program name wins over the shared currency (Qatar Privilege Club is Qatar, plain "Avios" is the group)
@@ -22,6 +24,8 @@ const RULES = [
   [/\bana\b|all nippon/i, ['ana']], [/japan airlines|\bjal\b/i, ['jal']], [/avianca|lifemiles/i, ['avianca']],
   [/american|aadvantage/i, ['aa']], [/delta|skymiles/i, ['delta']], [/united|mileageplus/i, ['united']],
   [/jetblue|trueblue/i, ['jetblue']], [/southwest|rapid rewards/i, ['southwest']],
+  [/etihad/i, ['etihad']], [/lufthansa|miles ?& ?more/i, ['lufthansa']], [/qantas/i, ['qantas']],
+  [/aeromexico|club premier/i, ['aeromexico']], [/\bcopa\b|connectmiles/i, ['copa']],
   [/marriott|bonvoy/i, ['marriott']], [/hilton/i, ['hilton']],
 ];
 

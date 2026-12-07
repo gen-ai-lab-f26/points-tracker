@@ -52,8 +52,22 @@ const PLACES = {
   'cancun': ['CUN', 'CANCUN'],
   'japan': ['NRT', 'HND', 'KIX', 'ITM', 'NGO', 'FUK', 'CTS', 'JAPAN', 'TOKYO', 'OSAKA'],
   'europe': ['LHR', 'CDG', 'MAD', 'BCN', 'LIS', 'FCO', 'AMS', 'DUB', 'ATH', 'MXP', 'FRA', 'MUC', 'ZRH', 'CPH',
-             'EUROPE', 'LONDON', 'PARIS', 'MADRID', 'LISBON', 'ROME', 'AMSTERDAM', 'DUBLIN', 'MILAN', 'ATHENS', 'BARCELONA'],
+             'EUROPE', 'LONDON', 'PARIS', 'MADRID', 'LISBON', 'ROME', 'AMSTERDAM', 'DUBLIN', 'MILAN', 'ATHENS', 'BARCELONA', 'SPAIN', 'IRELAND', 'FRANKFURT', 'ISTANBUL'],
   'dubai': ['DXB', 'DUBAI'],
+  'abu dhabi': ['AUH', 'ABU DHABI'],
+  'maldives': ['MLE', 'MALDIVES', 'MALE'],
+  'india': ['DEL', 'BOM', 'BLR', 'MAA', 'HYD', 'INDIA', 'DELHI', 'MUMBAI'],
+  'middle east': ['DOH', 'DXB', 'AUH', 'MIDDLE EAST', 'DOHA', 'DUBAI', 'ABU DHABI'],
+  'bogota': ['BOG', 'BOGOTA', 'BOGOTÁ'],
+  'colombia': ['BOG', 'MDE', 'CTG', 'CLO', 'COLOMBIA', 'BOGOTA', 'BOGOTÁ', 'MEDELLIN', 'CARTAGENA'],
+  'south america': ['BOG', 'LIM', 'GRU', 'EZE', 'SCL', 'MDE', 'CTG', 'UIO', 'SOUTH AMERICA', 'COLOMBIA', 'PERU', 'BRAZIL', 'ARGENTINA', 'CHILE'],
+  'caribbean': ['SJU', 'PUJ', 'MBJ', 'NAS', 'AUA', 'STT', 'SXM', 'CARIBBEAN', 'PUERTO RICO', 'JAMAICA', 'BAHAMAS', 'ARUBA'],
+  'mexico': ['MEX', 'CUN', 'SJD', 'PVR', 'MEXICO', 'CANCUN'],
+  'canada': ['YYZ', 'YVR', 'YUL', 'CANADA', 'TORONTO', 'VANCOUVER', 'MONTREAL'],
+  'sydney': ['SYD', 'SYDNEY'],
+  'frankfurt': ['FRA', 'FRANKFURT'],
+  'spain': ['MAD', 'BCN', 'SPAIN', 'MADRID', 'BARCELONA'],
+  'ireland': ['DUB', 'SNN', 'IRELAND', 'DUBLIN'],
   'doha': ['DOH', 'DOHA'],
   'istanbul': ['IST', 'ISTANBUL'],
   'hawaii': ['HNL', 'OGG', 'KOA', 'LIH', 'HAWAII', 'HONOLULU', 'MAUI'],
@@ -86,28 +100,46 @@ const AIRLINES = {
   cathay: ['ASIA MILES', 'CATHAY'],
   ana: ['ANA MILEAGE', 'ALL NIPPON', 'ANA'],
   avianca: ['LIFEMILES', 'AVIANCA'],
+  etihad: ['ETIHAD'],
 };
 
-// Where each program is popular to redeem (well-known uses, not prices). Used to show "Popular uses" on
-// transfer bonuses and to flag the ones that match a traveller's own destinations. Update as programs change.
+// Where people flying FROM THE US actually redeem each program (researched Dec 2026: OMAAT, Upgraded Points,
+// NerdWallet, AwardWallet, Points Quest, Pointhound, PointsPlug, AwardLocker). Ordered most common first.
+// Places only, no prices. Shown on transfer bonuses as "Popular destinations from the US"; hidden for non-US home airports.
 const SWEET_SPOTS = {
-  virgin: ['London', 'Tokyo', 'Paris', 'Amsterdam'],
-  avios: ['London', 'Madrid', 'Dublin', 'Doha', 'Europe'],
-  flying_blue: ['Paris', 'Amsterdam', 'Europe'],
-  aeroplan: ['Europe', 'Lisbon', 'Istanbul', 'Tokyo'],
-  turkish: ['Istanbul', 'Europe', 'Hawaii'],
-  singapore: ['Singapore', 'Bangkok', 'Bali', 'Southeast Asia'],
-  cathay: ['Hong Kong', 'Bangkok', 'Tokyo', 'Southeast Asia'],
-  ana: ['Tokyo', 'Osaka', 'Seoul'],
-  emirates: ['Dubai', 'Milan', 'Bangkok'],
-  delta: ['Europe', 'Seoul', 'Mexico City'],
-  united: ['Europe', 'Tokyo', 'Hawaii'],
-  aa: ['Tokyo', 'Doha', 'London', 'Cancun'],
-  jetblue: ['London', 'Cancun', 'Paris'],
-  alaska: ['Tokyo', 'Hong Kong', 'Hawaii'],
-  southwest: ['Cancun', 'Mexico City', 'Hawaii'],
-  avianca: ['Europe', 'Tokyo', 'Istanbul', 'Lisbon'],
+  qatar:       ['Doha', 'Maldives', 'India', 'Middle East'],          // Qatar's own flights via Doha (Qsuites)
+  ba:          ['London', 'Caribbean'],                               // BA to London; short AA flights from Miami
+  iberia:      ['Madrid', 'Spain'],                                   // Iberia's own off-peak business to Madrid
+  aerlingus:   ['Dublin', 'Ireland'],                                 // Aer Lingus from East Coast gateways
+  avios:       ['London', 'Madrid', 'Dublin', 'Doha'],                // the shared currency: each airline's hub
+  virgin:      ['London', 'Europe', 'Tokyo'],                         // Virgin to London; Air France-KLM to Europe; ANA to Japan
+  flying_blue: ['Paris', 'Amsterdam', 'Europe'],                      // Air France and KLM, monthly Promo Rewards
+  aeroplan:    ['Europe', 'Tokyo', 'South America', 'Canada'],        // Star partners (Lufthansa, SWISS, ANA)
+  turkish:     ['Hawaii', 'Istanbul', 'US domestic'],                 // United to Hawaii and nonstop US flights; Turkish to Istanbul
+  emirates:    ['Dubai', 'Milan', 'Athens'],                          // Emirates via Dubai, plus JFK–Milan and EWR–Athens
+  singapore:   ['Singapore', 'Southeast Asia', 'Frankfurt'],          // Singapore Airlines nonstops and JFK–Frankfurt
+  cathay:      ['Hong Kong', 'Bangkok', 'Southeast Asia'],            // Cathay via Hong Kong
+  ana:         ['Tokyo', 'Osaka', 'Japan'],                           // ANA's own flights to Japan
+  alaska:      ['Hawaii', 'Tokyo', 'Hong Kong', 'Sydney'],            // Hawaiian; JAL, Cathay and Qantas partners
+  jetblue:     ['Caribbean', 'London', 'US domestic'],                // Mint transcon and Caribbean
+  delta:       ['US domestic', 'Mexico', 'Europe'],
+  united:      ['Europe', 'Tokyo', 'Hawaii', 'US domestic'],          // Polaris to Europe; ANA to Japan
+  aa:          ['Tokyo', 'Doha', 'India', 'Caribbean'],               // JAL to Japan; Qatar to the Middle East and India
+  southwest:   ['US domestic', 'Hawaii', 'Mexico', 'Caribbean'],
+  avianca:     ['Bogota', 'Colombia', 'South America', 'Europe'],     // Avianca to Colombia; Star partners to Europe
+  etihad:      ['Abu Dhabi', 'Middle East', 'India'],
 };
+
+/** Which list to use: a named Avios airline gets its own hub, not the whole group's. */
+function spotsKey_(program) {
+  const t = String(program || '');
+  if (/qatar|privilege club/i.test(t)) return 'qatar';
+  if (/aer lingus|aerclub/i.test(t)) return 'aerlingus';
+  if (/iberia/i.test(t)) return 'iberia';
+  if (/british airways|executive club/i.test(t)) return 'ba';
+  if (/etihad/i.test(t)) return 'etihad';
+  return airlineOf_(t);
+}
 
 // Card currency -> airline transfer ratios (airline miles per 1 card point).
 // Source: US Credit Card Guide / AwardClaw / CreditCardChurning charts, Nov 2026. Re-check every few months.
@@ -421,7 +453,17 @@ function parseProfile_(p) {
 }
 
 /** The program's popular places, each marked with the traveller's priority when it matches one of their destinations. */
+// home airports outside the US: the US lists don't apply (codes we know from PLACES that aren't American)
+const US_CODES = ['JFK', 'EWR', 'LGA', 'NYC', 'HNL', 'OGG', 'KOA', 'LIH', 'SJU', 'STT'];
+function usOrigin_(prof) {
+  const homes = (prof && prof.home_airports) || [];
+  if (!homes.length) return true;
+  const known = Object.values(PLACES).flat();
+  return homes.some(c => US_CODES.includes(c) || !known.includes(c)); // unknown codes are assumed US (most users)
+}
+
 function spotsFor_(air, prof) {
+  if (!usOrigin_(prof)) return [];
   const dests = (prof && prof.destinations) || [];
   return (SWEET_SPOTS[air] || []).map(place => {
     const hit = dests.slice().sort((a, b) => a.priority - b.priority)
@@ -441,7 +483,7 @@ function fromHome_(origin, prof) {
     return city ? placeMatch_(origin, city) : false;
   });
 }
-const REGIONS = ['japan', 'europe', 'southeast asia', 'hawaii'];
+const REGIONS = ['japan', 'europe', 'southeast asia', 'hawaii', 'middle east', 'south america', 'caribbean', 'mexico', 'canada', 'india', 'colombia', 'spain', 'ireland', 'maldives'];
 
 /** Returns { score, reasons[], value } for one deal + one profile. */
 function scoreDeal_(deal, prof) {
@@ -503,8 +545,9 @@ function scoreDeal_(deal, prof) {
 
   if (parts.length) value = parts.length === 1 ? `${parts[0]} ${deal.program || 'miles'}` : `${parts.join(' + ')} = ${reach.toLocaleString()} ${deal.program || 'miles'}`;
   // a transfer bonus into a program that is popular for one of your destinations
-  if (isTransferBonus && air && SWEET_SPOTS[air]) {
-    const mine = spotsFor_(air, prof).filter(x => x.priority);
+  const sk = spotsKey_(deal.program);
+  if (isTransferBonus && sk && SWEET_SPOTS[sk]) {
+    const mine = spotsFor_(sk, prof).filter(x => x.priority);
     if (mine.length) {
       const best = mine.sort((a, b) => a.priority - b.priority)[0];
       score += best.priority <= 3 ? 20 : 10;
@@ -616,8 +659,8 @@ function getDeals_(email, all) {
   const deals = rows_('Deals').map(d => { delete d._row; delete d.message_id; return tidyDeal_(d); });
   const out = deals.map(d => {
     const s = prof ? scoreDeal_(d, prof) : { score: 0, reasons: [], value: '' };
-    const air = /transfer/i.test(d.type) ? airlineOf_(d.program) : null;
-    const spots = air ? spotsFor_(air, prof) : [];
+    const sk = /transfer/i.test(d.type) ? spotsKey_(d.program) : null;
+    const spots = sk ? spotsFor_(sk, prof) : [];
     return Object.assign(d, { score: s.score, reasons: s.reasons, value: s.value, spots });
   });
   const filtered = (all || !prof) ? out : out.filter(d => d.score > 0);
