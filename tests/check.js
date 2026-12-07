@@ -35,12 +35,15 @@ const checks = [
   ['Meant to break it: great destination, wrong origin (London → Rome)',
     'Type: cash fare\nOrigin: London\nDestination: Rome\nCash price: £39 round-trip',
     r => r.score === 0],
+  ['Sheets turned "10%" into 0.1: still read as a 10% bonus (Amex → LifeMiles)',
+    'Type: transfer bonus\nProgram: Avianca LifeMiles\nTransfer from: amex\nBonus %: 10%',
+    r => /22,000/.test(r.value) && !/0\.1%/.test(r.value), null, d => { d.bonus_pct = 0.1; return d; }],
 ];
 
 let failed = 0;
-checks.forEach(([name, input, ok, balances], i) => {
+checks.forEach(([name, input, ok, balances, tweak], i) => {
   const prof = balances ? parseProfile_({ email: 't@example.com', balances: JSON.stringify(balances), destinations: '[]' }) : profile;
-  const r = scoreDeal_(deal(input), prof);
+  const r = scoreDeal_(tweak ? tweak(deal(input)) : deal(input), prof);
   const pass = ok(r);
   if (!pass) failed++;
   console.log(`${pass ? 'PASS' : 'FAIL'} ${i + 1}. ${name}\n     score ${r.score} | ${r.value || '-'} | ${r.reasons.join('; ') || '-'}`);
