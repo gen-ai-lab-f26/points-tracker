@@ -94,6 +94,8 @@ const CARD_PARTNERS = {
   bilt:        { alaska: 1, avios: 1, aeroplan: 1, flying_blue: 1, cathay: 1, emirates: 1, jetblue: 1, southwest: 1, turkish: 1, united: 1, virgin: 1 },
 };
 
+const CUR_NAME = { amex: 'Amex', chase: 'Chase', citi: 'Citi', capital_one: 'Capital One', bilt: 'Bilt' };
+
 // ---------- SETUP (run once) ----------
 function setup() {
   const ss = SpreadsheetApp.getActive();
@@ -400,16 +402,23 @@ function scoreDeal_(deal, prof) {
   const hit = dests.find(d => placeMatch_(deal.destination, d.place));
   if (hit) {
     const pts = hit.priority <= 1 ? 50 : hit.priority === 2 ? 40 : hit.priority === 3 ? 30 : 20;
-    score += pts; reasons.push(`destination: ${hit.place} (#${hit.priority})`);
+    score += pts; reasons.push(`${hit.place.replace(/\b\w/g, c => c.toUpperCase())} is your #${hit.priority} destination`);
   }
 
   // origin
   if (deal.origin) {
     if (prof.home_airports.some(a => placeMatch_(deal.origin, a)) || placeMatch_(deal.origin, 'new york')) {
-      score += 20; reasons.push('from your airport');
+      score += 20; reasons.push('leaves from your airport');
     }
   } else if (hit) {
     score += 5;
+  }
+
+  // cash fares are judged on place and price only: no points math (the airline named is who flies it, not a program)
+  const isCash = /cash/i.test(deal.type) || (!/transfer|award/i.test(deal.type) && !num_(deal.points_cost) && !!deal.cash_price);
+  if (isCash) {
+    if (deal.cabin && prof.cabin !== 'any' && String(deal.cabin).toLowerCase().indexOf(prof.cabin) >= 0) score += 5;
+    return { score, reasons, value: '' };
   }
 
   // what you can reach in the deal's program: miles you hold + every card that transfers there
@@ -422,7 +431,7 @@ function scoreDeal_(deal, prof) {
 
   let reach = airBal;
   const parts = [];
-  if (airBal > 0) parts.push(`${airBal.toLocaleString()} already in ${deal.program || air}`);
+  if (airBal > 0) parts.push(`${airBal.toLocaleString()} miles you hold`);
 
   // card sources: partner map for the deal's airline, or the bonus's named card
   const cards = Object.keys(CARD_PARTNERS).filter(c =>
@@ -433,19 +442,19 @@ function scoreDeal_(deal, prof) {
     const b = (c === bonusCur) ? bonus : 0;
     const miles = Math.round(bal * ratio * (1 + b / 100));
     reach += miles;
-    parts.push(`${bal.toLocaleString()} ${c.replace('_', ' ')} → ${miles.toLocaleString()}${b ? ` (with ${b}% bonus)` : ''}${ratio !== 1 ? ` at ${ratio}:1` : ''}`);
+    parts.push(`${bal.toLocaleString()} ${CUR_NAME[c]} → ${miles.toLocaleString()}${b ? ` with the ${b}% bonus` : ''}${ratio !== 1 ? ` at ${ratio}:1` : ''}`);
   });
 
   if (isTransferBonus && bonusCur && cards.indexOf(bonusCur) >= 0) {
-    score += 70; reasons.push(`bonus on ${bonusCur.replace('_', ' ')}, which you hold`);
+    score += 70; reasons.push(`You hold ${CUR_NAME[bonusCur]} points`);
   } else if (cards.length) {
-    score += 20; reasons.push(`reachable via ${cards.map(c => c.replace('_', ' ')).join(' + ')}`);
+    score += 20; reasons.push(`Reachable with ${cards.map(c => CUR_NAME[c]).join(' + ')}`);
   }
-  if (airBal > 0) { score += 25; reasons.push(`you have ${deal.program || air} miles`); }
+  if (airBal > 0) { score += 25; reasons.push(`You hold ${deal.program || air} miles`); }
 
-  if (parts.length) value = `${parts.join(' + ')} = ${reach.toLocaleString()} ${deal.program || 'miles'}`;
-  if (cost && reach >= cost) { score += 20; reasons.push('you can afford it'); }
-  else if (cost && reach > 0) { reasons.push(`short ${(cost - reach).toLocaleString()}`); }
+  if (parts.length) value = parts.length === 1 ? `${parts[0]} ${deal.program || 'miles'}` : `${parts.join(' + ')} = ${reach.toLocaleString()} ${deal.program || 'miles'}`;
+  if (cost && reach >= cost) { score += 20; reasons.push('Enough to book'); }
+  else if (cost && reach > 0) { reasons.push(`${(cost - reach).toLocaleString()} short`); }
 
   // cabin
   if (deal.cabin && prof.cabin !== 'any' && String(deal.cabin).toLowerCase().indexOf(prof.cabin) >= 0) score += 5;
