@@ -4,16 +4,17 @@ Your agent reads this file first. Keep it short and current.
 
 ## Project
 
-- **What this builds:** [One or two sentences]
+- **What this builds:** A personal points-and-miles deal tracker. Deals arrive by email in one Gmail inbox, a Google Apps Script parses them into a Google Sheet and scores them against each user's cards, miles and destinations, and a Next.js site shows the ranked feed, onboarding and route search.
 - **Who it's for:** see `INTENT.md`
-- **Stack:** [For example: Python 3.12, one HTML page, the OpenRouter API]
+- **Stack:** Next.js 15 (`web/`, hosted on Vercel), Google Apps Script (`apps-script/Code.gs`, deployed as a web app), Google Sheets as the database, GitHub Actions for deploys.
 - **Product Page:** `docs/index.md`, plain Markdown that GitHub Pages turns into the team's public page. Fill it only with facts from `INTENT.md` and `TEST_LOG.md`, and leave a [bracket] where the team has no answer yet.
 
 ## Commands
 
-- **Install:** `[For example: python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt]`
-- **Run:** `[For example: python app.py]`
-- **Check:** `[For example: python tests/check.py]`
+- **Install:** `cd web && npm install`
+- **Run:** `cd web && npm run dev` (needs `web/.env.local` with `GAS_URL` and `GAS_TOKEN`; see `web/.env.example`)
+- **Check:** `node tests/check.js` (runs the deal matcher in `apps-script/Code.gs` on fixed inputs)
+- **Deploy:** push to `main`. Changes in `web/` deploy to Vercel and changes in `apps-script/` deploy to Apps Script automatically (`.github/workflows/`).
 
 ## Rules
 
