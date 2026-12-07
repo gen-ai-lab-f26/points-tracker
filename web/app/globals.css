@@ -143,3 +143,7 @@ select {
 .airline { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink); }
 .airline__logo, .airline__tile { width: 24px; height: 24px; border-radius: 6px; background: #fff; padding: 3px; box-sizing: border-box; }
 .airline__tile { display: inline-grid; place-items: center; padding: 0; color: #1c1c1c; font: 600 10px/1 var(--mono); letter-spacing: .02em; }
+.airline__logo--wide { width: auto; min-width: 24px; max-width: 72px; padding: 4px 6px; object-fit: contain; }
+.airline--from::after { content: "→"; margin-left: var(--s-2); color: var(--muted); }
+.airline__logo { object-fit: contain; }
+.airline__logo.airline__logo--wide { width: 64px; max-width: none; height: 24px; padding: 3px 6px; }
