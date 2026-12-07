@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, getEmail } from '../../lib/client';
 import { airlinesFor, banksFor, bookingFor } from '../../lib/airlines';
+import { allianceFor } from '../../lib/alliances';
 
 // thousands get commas everywhere a points or price figure shows ("35000" -> "35,000"); years and dates are left alone
 const commas = v => String(v ?? '').replace(/(?<![\d.,])(\d{4,})(?![\d,])/g, m => Number(m).toLocaleString('en-US'));
@@ -198,6 +199,26 @@ export default function Deals() {
                 </section>
               )}
             </div>
+
+            {(b.includes('bonus') || b.includes('points')) && (() => {
+              const al = allianceFor(d);
+              if (!al) return null;
+              return (
+                <section className="alliance" aria-label={`${al.name} airlines`}>
+                  <p className="alliance__head">
+                    <img className="alliance__mark" src={`/logos/${al.logo}`} alt="" />
+                    <span>Book any of these {al.members.length} {al.name} airlines with {d.program || 'these miles'}</span>
+                  </p>
+                  <ul className="alliance__grid">
+                    {al.members.map(m => (
+                      <li key={m.name} className={'alliance__m' + (m.logo ? '' : ' alliance__m--text')} data-name={m.logo ? m.name : undefined} tabIndex={m.logo ? 0 : undefined}>
+                        {m.logo ? <img src={`/logos/${m.logo}`} alt={m.name} loading="lazy" /> : <span>{m.name}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })()}
 
             <footer className="deal__foot">
               {placeReasons.length > 0 && <span>{cap(placeReasons.join(' · '))}</span>}
