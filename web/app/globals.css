@@ -118,3 +118,16 @@ button:disabled { opacity: .45; cursor: default; transform: none; filter: none; 
 .seg__b + .seg__b { border-left: 1px solid var(--line-strong); }
 .seg__b:hover { transform: none; filter: none; background: var(--surface); }
 .seg__b.is-on { background: var(--accent); color: var(--accent-ink); }
+
+/* selects: our own chevron, inset from the rounded edge (the native arrow sat on the border) */
+select {
+  -webkit-appearance: none; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%239a9b96' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 16px center; background-size: 12px;
+  padding-right: 40px; cursor: pointer;
+}
+.ctl select { padding-left: 16px; padding-right: 40px; background-position: right 14px center; }
+.seg { overflow: hidden; isolation: isolate; }
+.seg__b:first-child { padding-left: 18px; } .seg__b:last-child { padding-right: 18px; }
+.deal__trip { display: inline-block; margin-left: var(--s-2); padding: 0 8px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--ink); font-size: 12px; font-weight: 500; line-height: 20px; vertical-align: 1px; }
+.deal__trip--unknown { color: var(--muted); border-style: dashed; }
