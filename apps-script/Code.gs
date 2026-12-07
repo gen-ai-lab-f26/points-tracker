@@ -511,6 +511,8 @@ function doPost(e) {
   try {
     if (body.action === 'saveProfile') return json_({ ok: true, profile: saveProfile_(body.profile) });
     if (body.action === 'createRouteRequest') return json_(createRouteRequest_(body.request));
+    if (body.action === 'findCachedRoute') return json_({ request: findCachedRoute_(body.request) });
+    if (body.action === 'saveRouteResult') return json_({ request: saveRouteResult_(body.request, body.result) });
     return json_({ error: 'unknown action' });
   } catch (err) { return json_({ error: String(err) }); }
 }
@@ -555,8 +557,37 @@ function getDeals_(email, all) {
 function getRouteRequests_(email) {
   return rows_('RouteRequests')
     .filter(r => String(r.email).toLowerCase() === String(email || '').toLowerCase())
-    .map(r => { delete r._row; return r; })
+    .map(r => { delete r._row; r.date = fmtDate_(r.date); return r; })
     .reverse();
+}
+
+/** A finished result for this route/date/cabin from the last ROUTE_CACHE_HOURS, or null. */
+function findCachedRoute_(r) {
+  const norm = s => String(s || '').toUpperCase().trim();
+  const cutoff = Date.now() - CFG.ROUTE_CACHE_HOURS * 3600 * 1000;
+  const hit = rows_('RouteRequests').reverse().find(x =>
+    x.status === 'done' && norm(x.origin) === norm(r.origin) && norm(x.destination) === norm(r.destination) &&
+    fmtDate_(x.date) === fmtDate_(r.date || '') && norm(x.cabin) === norm(r.cabin) &&
+    new Date(x.result_at).getTime() > cutoff);
+  if (!hit) return null;
+  delete hit._row; hit.date = fmtDate_(hit.date); return hit;
+}
+
+/** An instant search answered by the website itself (PointsYeah preview): store it as a finished request. */
+function saveRouteResult_(r, result) {
+  const best = (result.options || [])[0] || {};
+  const others = (result.options || []).slice(1).map(o => `${o.points} ${o.program} + ${o.taxes} (${o.from}→${o.to}, ${o.stops}, ${o.when})`).join('; ');
+  const req = {
+    id: 'R' + Utilities.getUuid().slice(0, 6).toUpperCase(), created_at: new Date(),
+    email: String(r.email || '').toLowerCase(), origin: String(r.origin || '').toUpperCase().trim(),
+    destination: String(r.destination || '').toUpperCase().trim(), date: r.date || '', cabin: r.cabin || 'economy',
+    status: 'done', result_at: new Date(), result_status: 'found',
+    program: best.program || '', points_cost: best.points || '', taxes_fees: best.taxes || '',
+    flight: best.from ? `${best.from} → ${best.to}, ${best.stops}, ${best.when}` : '',
+    source_link: best.link || '', notes: 'PointsYeah cached price, not live seats.' + (others ? ' Also: ' + others : ''),
+  };
+  append_('RouteRequests', req);
+  return req;
 }
 
 function createRouteRequest_(r) {
