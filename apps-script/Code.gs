@@ -52,7 +52,11 @@ const PLACES = {
   'cancun': ['CUN', 'CANCUN'],
   'japan': ['NRT', 'HND', 'KIX', 'ITM', 'NGO', 'FUK', 'CTS', 'JAPAN', 'TOKYO', 'OSAKA'],
   'europe': ['LHR', 'CDG', 'MAD', 'BCN', 'LIS', 'FCO', 'AMS', 'DUB', 'ATH', 'MXP', 'FRA', 'MUC', 'ZRH', 'CPH',
-             'EUROPE', 'LONDON', 'PARIS', 'MADRID', 'LISBON', 'ROME', 'AMSTERDAM'],
+             'EUROPE', 'LONDON', 'PARIS', 'MADRID', 'LISBON', 'ROME', 'AMSTERDAM', 'DUBLIN', 'MILAN', 'ATHENS', 'BARCELONA'],
+  'dubai': ['DXB', 'DUBAI'],
+  'doha': ['DOH', 'DOHA'],
+  'istanbul': ['IST', 'ISTANBUL'],
+  'hawaii': ['HNL', 'OGG', 'KOA', 'LIH', 'HAWAII', 'HONOLULU', 'MAUI'],
   'southeast asia': ['BKK', 'SIN', 'KUL', 'SGN', 'HAN', 'MNL', 'DPS', 'CGK', 'BANGKOK', 'SINGAPORE', 'BALI'],
 };
 
@@ -81,6 +85,28 @@ const AIRLINES = {
   turkish: ['MILES&SMILES', 'MILES & SMILES', 'TURKISH'],
   cathay: ['ASIA MILES', 'CATHAY'],
   ana: ['ANA MILEAGE', 'ALL NIPPON', 'ANA'],
+  avianca: ['LIFEMILES', 'AVIANCA'],
+};
+
+// Where each program is popular to redeem (well-known uses, not prices). Used to show "Popular uses" on
+// transfer bonuses and to flag the ones that match a traveller's own destinations. Update as programs change.
+const SWEET_SPOTS = {
+  virgin: ['London', 'Tokyo', 'Paris', 'Amsterdam'],
+  avios: ['London', 'Madrid', 'Dublin', 'Doha', 'Europe'],
+  flying_blue: ['Paris', 'Amsterdam', 'Europe'],
+  aeroplan: ['Europe', 'Lisbon', 'Istanbul', 'Tokyo'],
+  turkish: ['Istanbul', 'Europe', 'Hawaii'],
+  singapore: ['Singapore', 'Bangkok', 'Bali', 'Southeast Asia'],
+  cathay: ['Hong Kong', 'Bangkok', 'Tokyo', 'Southeast Asia'],
+  ana: ['Tokyo', 'Osaka', 'Seoul'],
+  emirates: ['Dubai', 'Milan', 'Bangkok'],
+  delta: ['Europe', 'Seoul', 'Mexico City'],
+  united: ['Europe', 'Tokyo', 'Hawaii'],
+  aa: ['Tokyo', 'Doha', 'London', 'Cancun'],
+  jetblue: ['London', 'Cancun', 'Paris'],
+  alaska: ['Tokyo', 'Hong Kong', 'Hawaii'],
+  southwest: ['Cancun', 'Mexico City', 'Hawaii'],
+  avianca: ['Europe', 'Tokyo', 'Istanbul', 'Lisbon'],
 };
 
 // Card currency -> airline transfer ratios (airline miles per 1 card point).
@@ -394,6 +420,16 @@ function parseProfile_(p) {
   };
 }
 
+/** The program's popular places, each marked with the traveller's priority when it matches one of their destinations. */
+function spotsFor_(air, prof) {
+  const dests = (prof && prof.destinations) || [];
+  return (SWEET_SPOTS[air] || []).map(place => {
+    const hit = dests.slice().sort((a, b) => a.priority - b.priority)
+      .find(d => placeMatch_(place, d.place) || placeMatch_(d.place, place));
+    return { place, priority: hit ? hit.priority : 0 };
+  });
+}
+
 /** Returns { score, reasons[], value } for one deal + one profile. */
 function scoreDeal_(deal, prof) {
   let score = 0; const reasons = []; let value = '';
@@ -454,6 +490,16 @@ function scoreDeal_(deal, prof) {
   if (airBal > 0) { score += 25; reasons.push(`You hold ${deal.program || air} miles`); }
 
   if (parts.length) value = parts.length === 1 ? `${parts[0]} ${deal.program || 'miles'}` : `${parts.join(' + ')} = ${reach.toLocaleString()} ${deal.program || 'miles'}`;
+  // a transfer bonus into a program that is popular for one of your destinations
+  if (isTransferBonus && air && SWEET_SPOTS[air]) {
+    const mine = spotsFor_(air, prof).filter(x => x.priority);
+    if (mine.length) {
+      const best = mine.sort((a, b) => a.priority - b.priority)[0];
+      score += best.priority <= 3 ? 20 : 10;
+      reasons.push(`Good for ${best.place}, your #${best.priority} destination`);
+    }
+  }
+
   if (cost && reach >= cost) { score += 20; reasons.push('Enough to book'); }
   else if (cost && reach > 0) { reasons.push(`${(cost - reach).toLocaleString()} short`); }
 
@@ -558,7 +604,9 @@ function getDeals_(email, all) {
   const deals = rows_('Deals').map(d => { delete d._row; delete d.message_id; return tidyDeal_(d); });
   const out = deals.map(d => {
     const s = prof ? scoreDeal_(d, prof) : { score: 0, reasons: [], value: '' };
-    return Object.assign(d, { score: s.score, reasons: s.reasons, value: s.value });
+    const air = /transfer/i.test(d.type) ? airlineOf_(d.program) : null;
+    const spots = air ? spotsFor_(air, prof) : [];
+    return Object.assign(d, { score: s.score, reasons: s.reasons, value: s.value, spots });
   });
   const filtered = (all || !prof) ? out : out.filter(d => d.score > 0);
   return filtered.sort((a, b) => (b.score - a.score) || (new Date(b.received_at) - new Date(a.received_at))).slice(0, 200);
