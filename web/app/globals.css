@@ -96,3 +96,7 @@ button:disabled { opacity: .45; cursor: default; transform: none; filter: none; 
 .deal-tab__n { opacity: .7; font-weight: 400; }
 .deal-group { margin-top: var(--s-4); }
 .deal-group__note { font-size: 14px; }
+
+/* business and first stand out from economy */
+.deal--premium { border-color: var(--warn); box-shadow: inset 3px 0 0 var(--warn); }
+.deal__cabin { display: inline-block; margin-left: var(--s-2); padding: 0 8px; border-radius: 999px; background: var(--warn); color: var(--accent-ink); font-size: 12px; font-weight: 500; line-height: 20px; vertical-align: 1px; }
