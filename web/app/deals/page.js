@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, getEmail } from '../../lib/client';
-import { airlinesFor } from '../../lib/airlines';
+import { airlinesFor, banksFor } from '../../lib/airlines';
 
 // thousands get commas everywhere a points or price figure shows ("35000" -> "35,000"); years and dates are left alone
 const commas = v => String(v ?? '').replace(/(?<![\d.,])(\d{4,})(?![\d,])/g, m => Number(m).toLocaleString('en-US'));
@@ -106,15 +106,23 @@ export default function Deals() {
           <article className={'card deal' + (prem ? ' deal--premium' : '')} key={d.id}>
             <header className="deal__head">
               <div>
-                {(() => { const al = airlinesFor(d.program); return al.length ? (
-                  <div className="airlines" aria-label="Airlines">
-                    {al.map(a => (
-                      <span className="airline" key={a.key}>
-                        {a.logo ? <img className="airline__logo" src={`/logos/${a.logo.includes('.') ? a.logo : a.logo + '.svg'}`} alt="" /> : <span className="airline__tile" aria-hidden="true">{a.tile}</span>}
-                        <span className="airline__name">{a.name}</span>
-                      </span>
-                    ))}
-                  </div>) : null; })()}
+                {(() => {
+                  const g = groupOf(d);
+                  // flights: the program, else the airline named in the post; bonuses and card offers add the bank
+                  const al = airlinesFor(d.program || d.summary);
+                  const bk = g === 'bonuses' ? banksFor(d.transfer_from) : g === 'cards' ? banksFor(`${d.program} ${d.summary}`) : [];
+                  const marks = [...bk.map(x => ({ ...x, bank: true })), ...al];
+                  if (!marks.length) return null;
+                  return (
+                    <div className="airlines" aria-label="Airlines and banks">
+                      {marks.map((a, i) => (
+                        <span className={'airline' + (a.bank && g === 'bonuses' && i === bk.length - 1 && al.length ? ' airline--from' : '')} key={a.key}>
+                          {a.logo && <img className={'airline__logo' + (a.wide ? ' airline__logo--wide' : '')} src={`/logos/${a.logo.includes('.') ? a.logo : a.logo + '.svg'}`} alt="" />}
+                          <span className="airline__name">{a.name}</span>
+                        </span>
+                      ))}
+                    </div>);
+                })()}
                 <p className="deal__type">{cap(d.type) || 'Deal'}{groupOf(d) === 'flights' && <span className={'deal__trip' + (tripOf(d) === 'Not stated' ? ' deal__trip--unknown' : '')}>{tripOf(d)}</span>}{prem && <span className="deal__cabin">{prem}</span>}</p>
                 <h2 className="deal__title">
                   {d.origin || d.destination ? `${d.origin || '?'} → ${d.destination || '?'}` : (d.program || d.summary)}
