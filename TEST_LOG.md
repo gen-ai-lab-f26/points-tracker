@@ -27,6 +27,7 @@ Inputs are **synthetic** deals run against a **synthetic** profile (20,000 Amex,
 
 - Instagram backfill: the agent reviewed 123 posts from the last 5 days and sent 30 deals; all 30 appeared in the Deals sheet and in the live app's feed.
 - Non-deal email (welcome emails, Google security alerts, newsletters) went to the Inbox tab, not the Deals feed: 22 emails, 0 false deals.
+- Route search, live site (2026-12-07): JFK → LAX on Jan 12 answered in 4.8 s, then JFK → Bangkok on Jan 20 in 0.4 s after the second fix below (3 options: 37,500 AA + $24.50, 42,500 Alaska + $44.50, 55,600 Avianca + $75.60).
 
 ## 3. Outside testers (2–3, no coaching)
 
@@ -43,7 +44,21 @@ Inputs are **synthetic** deals run against a **synthetic** profile (20,000 Amex,
 - **What we changed:** Granted the agent a standing permission to send to the intake address only (sends anywhere else still need approval), then had it backfill the last 5 days of posts.
 - **How we checked the fix:** 30 deal emails arrived, were parsed into 30 rows in the Deals tab within one 5-minute ingestion cycle, and the live app returned all 30.
 
-Second failure (deployment): saving a profile hung and the API returned HTTP 500. Vercel's runtime logs showed `Failed to parse URL from npx vercel env add…`: the backend URL setting had been filled with a pasted command instead of the URL. We re-entered the setting, redeployed, and the profile saved.
+**Route search took 30 to 60 minutes.**
+
+- **What broke:** A route search went through four hand-offs: the backend emailed the agent, the agent checked its inbox every 15 minutes, searched AwardTool in a browser, emailed the result back, and our ingestion read it on its 5-minute cycle. A tester-style run (JFK → LAX, Jan 12) sat at "searching…" with the page promising 30–60 minutes.
+- **How we found it:** Running a search on the live site ourselves; the wait was the whole experience.
+- **What we changed:** The site now calls PointsYeah's free, no-login search preview directly from our server and shows the 3 cheapest cached options at once, with the transfer banks and a link to the dates. The result is written to the sheet after the answer is sent, so history and the 24-hour cache still work. The agent stays as the fallback when the preview is busy (it answered "busy" once in testing).
+- **How we checked the fix:** JFK → LAX came back in 4.8 s; after moving the sheet write behind the answer, JFK → Bangkok came back in 0.4 s.
+
+**Transfer bonuses showed impossible math.**
+
+- **What broke:** The feed showed "50,000 Amex → 5,050,055,500 (with 10100011% bonus)" and expiry dates as raw timestamps. The parser stripped every non-digit from a line like "10%, Dec 1–16, 2026", gluing the numbers together; it kept "Amex MR to Avianca LifeMiles" as the program; and Google Sheets turned "Dec 16" into a timestamp.
+- **How we found it:** Reading the live feed after the Instinct agent's alerts started arriving.
+- **What we changed:** The bonus is now the first real percentage in the text (1–300%, never part of a longer number), the program is the part after "to", dates are formatted back to "Dec 16, 2026", and stored rows are cleaned when read, so old bad rows display correctly too.
+- **How we checked the fix:** "35100013.5%" now reads as 35% from the summary, and 50,000 Amex → Marriott shows 67,500; `node tests/check.js` still passes all 5 checks.
+
+Third failure (deployment): saving a profile hung and the API returned HTTP 500. Vercel's runtime logs showed `Failed to parse URL from npx vercel env add…`: the backend URL setting had been filled with a pasted command instead of the URL. We re-entered the setting, redeployed, and the profile saved.
 
 ## 5. Known limits
 
@@ -53,4 +68,5 @@ Second failure (deployment): saving a profile hung and the API returned HTTP 500
 - **Static transfer-partner table:** card → airline partners and ratios are hard-coded from Nov 2026 charts and must be updated by hand when banks change partners.
 - **Place matching:** destinations are matched with a small built-in city/region list; unlisted places only match by exact name or airport code.
 - **No login:** profiles are keyed by email address with no password, so anyone who knows a user's email could load their profile. Fine for a prototype, not for real users.
-- **Scale:** the backend sends email from a personal Google account (≈100 emails/day), and every route request is handled by one agent account.
+- **Route search prices are cached, not live seats:** the PointsYeah preview returns up to 3 cached prices; seats must be confirmed on the airline before transferring. Its rate limits are not published, so heavy use may fall back to the slower agent.
+- **Scale:** the backend sends email from a personal Google account (≈100 emails/day), and route searches the preview can't answer are handled by one agent account.

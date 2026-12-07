@@ -27,7 +27,7 @@ For NYC travelers with credit card points: a deal feed and alerts that only show
 2. **AI:** an agent (Muse) reads new Instagram posts and newsletters, extracts each deal into a fixed format, and runs award searches for routes users request.
 3. **Code checks:** a Google Apps Script parses those emails into a Google Sheet and scores every deal per user: destination priority, home airport, and how many miles they can reach using a card-to-airline transfer-partner table with real ratios. The model never does the points math.
 4. **Person:** the app never transfers points or books. The user decides and acts on the bank's and airline's own sites.
-5. **Out:** a ranked feed on the website, instant email alerts for high-value matches, and route-search results.
+5. **Out:** a ranked feed on the website, instant email alerts for high-value matches, and route-search results in about a second.
 
 ## Evidence
 
@@ -50,6 +50,8 @@ Checks use synthetic deals and a synthetic profile. On real data, 30 deals from 
 ### What broke, and what we changed
 
 No deals reached the app at first: the agent's emails to our intake inbox were each waiting for a manual approval. We found it because the feed and the Deals sheet were empty while other mail arrived normally. We gave the agent standing permission to send to that one address, backfilled 5 days of posts, and 30 deals appeared in the feed within one ingestion cycle.
+
+Route search took 30 to 60 minutes, because it passed through an agent's inbox and two polling cycles. We now call PointsYeah's free search preview straight from our server and keep the agent as a fallback: JFK → Bangkok came back in 0.4 seconds.
 
 ## What it costs
 
