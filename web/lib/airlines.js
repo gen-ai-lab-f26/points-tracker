@@ -67,3 +67,39 @@ export function banksFor(text) {
   for (const [re, k] of BANK_RULES) if (re.test(t) && !out.includes(k)) out.push(k);
   return out.slice(0, 3).map(k => ({ key: k, ...B[k] }));
 }
+
+// Where to book: award flights on the airline's own site, cash fares on Google Flights (route filled in),
+// transfer bonuses and card offers on the bank's rewards site. Unknown program: no link.
+const AIR_SITE = {
+  aa: 'https://www.aa.com', delta: 'https://www.delta.com', united: 'https://www.united.com', jetblue: 'https://www.jetblue.com',
+  southwest: 'https://www.southwest.com', ba: 'https://www.britishairways.com', iberia: 'https://www.iberia.com', qatar: 'https://www.qatarairways.com',
+  aerlingus: 'https://www.aerlingus.com', airfrance: 'https://www.airfrance.us', klm: 'https://www.klm.us', aircanada: 'https://www.aircanada.com',
+  virgin: 'https://www.virginatlantic.com', emirates: 'https://www.emirates.com', singapore: 'https://www.singaporeair.com',
+  turkish: 'https://www.turkishairlines.com', ana: 'https://www.ana.co.jp/en/us/', avianca: 'https://www.avianca.com', jal: 'https://www.jal.com',
+  alaska: 'https://www.alaskaair.com', hawaiian: 'https://www.hawaiianairlines.com', cathay: 'https://www.cathaypacific.com',
+  etihad: 'https://www.etihad.com', lufthansa: 'https://www.lufthansa.com', qantas: 'https://www.qantas.com', aeromexico: 'https://www.aeromexico.com',
+  copa: 'https://www.copaair.com', gol: 'https://www.smiles.com.br', latam: 'https://www.latamairlines.com', korean: 'https://www.koreanair.com',
+  eva: 'https://www.evaair.com', frontier: 'https://www.flyfrontier.com', spirit: 'https://www.spirit.com', westjet: 'https://www.westjet.com',
+  asiana: 'https://flyasiana.com', swiss: 'https://www.swiss.com', condor: 'https://www.condor.com', volaris: 'https://www.volaris.com',
+  marriott: 'https://www.marriott.com', hilton: 'https://www.hilton.com',
+};
+const BANK_SITE = {
+  amex: 'https://global.americanexpress.com/rewards', chase: 'https://ultimaterewardspoints.chase.com', citi: 'https://www.thankyou.com',
+  capital_one: 'https://myaccounts.capitalone.com', bilt: 'https://www.biltrewards.com', wellsfargo: 'https://www.wellsfargo.com/rewards/',
+  barclays: 'https://www.barclaysus.com', bofa: 'https://www.bankofamerica.com', discover: 'https://www.discover.com',
+};
+
+/** { href, label } for a deal, or null. kind: 'award' | 'cash' | 'bonus' | 'card'. */
+export function bookingFor(d, kind) {
+  if (kind === 'bonus' || kind === 'card') {
+    const b = banksFor(kind === 'bonus' ? (d.transfer_from || d.summary) : `${d.program} ${d.summary}`).find(x => BANK_SITE[x.key]);
+    return b ? { href: BANK_SITE[b.key], label: kind === 'bonus' ? `Transfer at ${b.name}` : `Open ${b.name}` } : null;
+  }
+  if (kind === 'cash') {
+    if (!d.origin || !d.destination) return null;
+    const q = `Flights from ${d.origin} to ${d.destination}`.replace(/\s*\([^)]*\)/g, '');
+    return { href: `https://www.google.com/travel/flights?q=${encodeURIComponent(q)}`, label: 'Book on Google Flights' };
+  }
+  const a = airlinesFor(d.program || d.summary).find(x => AIR_SITE[x.key]);
+  return a ? { href: AIR_SITE[a.key], label: `Book on ${a.name}` } : null;
+}
