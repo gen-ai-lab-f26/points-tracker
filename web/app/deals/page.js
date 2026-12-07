@@ -3,6 +3,11 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, getEmail } from '../../lib/client';
 
+// thousands get commas everywhere a points or price figure shows ("35000" -> "35,000"); years and dates are left alone
+const commas = v => String(v ?? '').replace(/(?<![\d.,])(\d{4,})(?![\d,])/g, m => Number(m).toLocaleString('en-US'));
+const textNums = v => String(v ?? '')
+  .replace(/(?<![\d.,])(\d{4,})(?=\s*(?:k\b)?\s*(?:miles|points|pts|avios|smiles|mr|ur)\b)/gi, m => Number(m).toLocaleString('en-US'))
+  .replace(/\$(\d{4,})(?![\d,])/g, (_, m) => '$' + Number(m).toLocaleString('en-US'));
 // Sheets stores "$5.60" as the number 5.6: put the dollar sign and cents back
 const money = v => {
   const t = String(v ?? '').trim();
@@ -98,14 +103,14 @@ export default function Deals() {
               {b.includes('cash') && (
                 <section className="deal__block">
                   <p className="deal__label">Cash</p>
-                  <p className="deal__big">{money(d.cash_price)}</p>
+                  <p className="deal__big">{textNums(commas(money(d.cash_price)))}</p>
                   {d.travel_dates && <p className="muted">{d.travel_dates}</p>}
                 </section>
               )}
               {b.includes('points') && (
                 <section className="deal__block">
                   <p className="deal__label">Points</p>
-                  <p className="deal__big">{d.points_cost}{/[a-z]/i.test(String(d.points_cost)) ? null : d.program ? <> <span className="muted deal__unit">{d.program}</span></> : ' miles'}</p>
+                  <p className="deal__big">{commas(d.points_cost)}{/[a-z]/i.test(String(d.points_cost)) ? null : d.program ? <> <span className="muted deal__unit">{d.program}</span></> : ' miles'}</p>
                   {d.taxes_fees && <p className="muted">+ {money(d.taxes_fees)} taxes and fees</p>}
                   {d.travel_dates && !b.includes('cash') && <p className="muted">{d.travel_dates}</p>}
                   {pointReasons.length > 0 && <p className="muted deal__why">{pointReasons.join(' · ')}</p>}
@@ -129,7 +134,7 @@ export default function Deals() {
               )}
             </div>
 
-            {d.summary && <p className="muted deal__summary">{d.summary}</p>}
+            {d.summary && <p className="muted deal__summary">{textNums(d.summary)}</p>}
             <footer className="deal__foot">
               {placeReasons.length > 0 && <span>{cap(placeReasons.join(' · '))}</span>}
               {src.url ? <a href={src.url} target="_blank" rel="noopener">{src.who} ↗</a> : <span>{src.who !== 'Source' ? src.who : ''}</span>}
