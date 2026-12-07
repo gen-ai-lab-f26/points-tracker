@@ -137,3 +137,9 @@ select {
 .profile .card h2 { margin-top: 0; }
 .savebar { position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: var(--s-4); padding: var(--s-4) 0; background: var(--bg); border-top: 1px solid var(--line); margin-top: var(--s-5); }
 .link-quiet { color: var(--muted); font-size: 14px; } .link-quiet:hover { color: var(--ink); }
+
+/* airline logos on deal cards (real logos in their own colours, on a white tile) */
+.airlines { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); margin-bottom: var(--s-3); }
+.airline { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink); }
+.airline__logo, .airline__tile { width: 24px; height: 24px; border-radius: 6px; background: #fff; padding: 3px; box-sizing: border-box; }
+.airline__tile { display: inline-grid; place-items: center; padding: 0; color: #1c1c1c; font: 600 10px/1 var(--mono); letter-spacing: .02em; }
