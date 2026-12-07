@@ -430,6 +430,19 @@ function spotsFor_(air, prof) {
   });
 }
 
+/** Does this origin text name one of the traveller's home airports, or the city those airports serve? */
+function fromHome_(origin, prof) {
+  const homes = prof.home_airports || [];
+  if (!homes.length) return true; // no airports set: don't filter
+  return homes.some(code => {
+    if (placeMatch_(origin, code)) return true;
+    // the city the airport serves ("JFK" -> new york), never a region like europe or japan
+    const city = Object.keys(PLACES).find(k => !REGIONS.includes(k) && PLACES[k].includes(String(code).toUpperCase()));
+    return city ? placeMatch_(origin, city) : false;
+  });
+}
+const REGIONS = ['japan', 'europe', 'southeast asia', 'hawaii'];
+
 /** Returns { score, reasons[], value } for one deal + one profile. */
 function scoreDeal_(deal, prof) {
   let score = 0; const reasons = []; let value = '';
@@ -442,11 +455,10 @@ function scoreDeal_(deal, prof) {
     score += pts; reasons.push(`${hit.place.replace(/\b\w/g, c => c.toUpperCase())} is your #${hit.priority} destination`);
   }
 
-  // origin
-  if (deal.origin) {
-    if (prof.home_airports.some(a => placeMatch_(deal.origin, a)) || placeMatch_(deal.origin, 'new york')) {
-      score += 20; reasons.push('leaves from your airport');
-    }
+  // origin: a flight from a place you don't fly from is not your deal, however good the destination
+  if (deal.origin && !/transfer/i.test(deal.type)) {
+    if (!fromHome_(deal.origin, prof)) return { score: 0, reasons: [], value: '' };
+    score += 20; reasons.push('leaves from your airport');
   } else if (hit) {
     score += 5;
   }
