@@ -30,6 +30,17 @@ const tripOf = d => {
   return 'Not stated';
 };
 const stripTrip = v => String(v ?? '').replace(/\s*(round[\s-]?trip|one[\s-]?way)\b/ig, '').trim();
+// when the deal reached us: "Added 12 min ago", "Added yesterday", "Added Dec 3"
+const addedAgo = v => {
+  const t = new Date(v); if (isNaN(t)) return '';
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return 'Added just now';
+  if (m < 60) return `Added ${m} min ago`;
+  const h = Math.round(m / 60); if (h < 24) return `Added ${h}h ago`;
+  const d = Math.round(h / 24); if (d === 1) return 'Added yesterday';
+  if (d < 7) return `Added ${d} days ago`;
+  return 'Added ' + t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+};
 const cap = s => (s ? String(s)[0].toUpperCase() + String(s).slice(1) : '');
 
 function badge(score) {
@@ -129,7 +140,10 @@ export default function Deals() {
                 </h2>
                 {(d.origin || d.destination) && d.program && <p className="muted deal__sub">{d.program}{d.cabin && !prem ? ` · ${cap(d.cabin)}` : ''}</p>}
               </div>
-              {email && <span className={'score ' + cls}>{label}</span>}
+              <div className="deal__meta">
+                {email && <span className={'score ' + cls}>{label}</span>}
+                {d.received_at && <time className="deal__added" dateTime={new Date(d.received_at).toISOString?.()} title={new Date(d.received_at).toLocaleString()}>{addedAgo(d.received_at)}</time>}
+              </div>
             </header>
 
             <div className="deal__blocks">
@@ -146,8 +160,8 @@ export default function Deals() {
                   <p className="deal__big">{commas(d.points_cost)}{/[a-z]/i.test(String(d.points_cost)) ? null : d.program ? <> <span className="muted deal__unit">{d.program}</span></> : ' miles'}</p>
                   {d.taxes_fees && <p className="muted">+ {money(d.taxes_fees)} taxes and fees</p>}
                   {d.travel_dates && !b.includes('cash') && <p className="muted">{d.travel_dates}</p>}
-                  {pointReasons.filter(r => !/can't reach|no us card/i.test(r)).length > 0 && <p className="muted deal__why">{pointReasons.filter(r => !/can't reach|no us card/i.test(r)).join(' · ')}</p>}
-                  {pointReasons.filter(r => /can't reach|no us card/i.test(r)).map(r => <p key={r} className="deal__warn">{r}</p>)}
+                  {pointReasons.filter(r => !/can't reach|no us card|don't have|doesn't say which bank/i.test(r)).length > 0 && <p className="muted deal__why">{pointReasons.filter(r => !/can't reach|no us card|don't have|doesn't say which bank/i.test(r)).join(' · ')}</p>}
+                  {pointReasons.filter(r => /can't reach|no us card|don't have|doesn't say which bank/i.test(r)).map(r => <p key={r} className="deal__warn">{r}</p>)}
                 </section>
               )}
               {b.includes('bonus') && (
@@ -166,8 +180,8 @@ export default function Deals() {
                     </div>
                   )}
                   {d.value && <p className="value">{d.value}</p>}
-                  {pointReasons.filter(r => !/can't reach|no us card/i.test(r)).length > 0 && <p className="muted deal__why">{pointReasons.filter(r => !/can't reach|no us card/i.test(r)).join(' · ')}</p>}
-                  {pointReasons.filter(r => /can't reach|no us card/i.test(r)).map(r => <p key={r} className="deal__warn">{r}</p>)}
+                  {pointReasons.filter(r => !/can't reach|no us card|don't have|doesn't say which bank/i.test(r)).length > 0 && <p className="muted deal__why">{pointReasons.filter(r => !/can't reach|no us card|don't have|doesn't say which bank/i.test(r)).join(' · ')}</p>}
+                  {pointReasons.filter(r => /can't reach|no us card|don't have|doesn't say which bank/i.test(r)).map(r => <p key={r} className="deal__warn">{r}</p>)}
                 </section>
               )}
               {b.includes('card') && (

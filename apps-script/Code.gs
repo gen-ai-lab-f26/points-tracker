@@ -82,6 +82,9 @@ const CURRENCIES = {
   citi: ['CITI', 'THANKYOU', 'THANK YOU'],
   capital_one: ['CAPITAL ONE', 'CAP ONE', 'VENTURE'],
   bilt: ['BILT'],
+  rove: ['ROVE'],
+  wells_fargo: ['WELLS FARGO', 'AUTOGRAPH'],
+  us_bank: ['U.S. BANK', 'US BANK'],
 };
 
 // Airline programs: key -> words that identify it in a deal's "program" field
@@ -157,7 +160,7 @@ const CARD_PARTNERS = {
   bilt:        { alaska: 1, avios: 1, aeroplan: 1, flying_blue: 1, cathay: 1, emirates: 1, jetblue: 1, southwest: 1, turkish: 1, united: 1, virgin: 1 },
 };
 
-const CUR_NAME = { amex: 'Amex', chase: 'Chase', citi: 'Citi', capital_one: 'Capital One', bilt: 'Bilt' };
+const CUR_NAME = { amex: 'Amex', chase: 'Chase', citi: 'Citi', capital_one: 'Capital One', bilt: 'Bilt', rove: 'Rove', wells_fargo: 'Wells Fargo', us_bank: 'U.S. Bank' };
 
 // ---------- SETUP (run once) ----------
 function setup() {
@@ -371,7 +374,7 @@ function tidyDeal_(d) {
   const tb = /transfer/i.test(d.type);
   return Object.assign({}, d, {
     bonus_pct: tb ? (pct_(d.bonus_pct) || pct_(d.summary)) : d.bonus_pct,
-    transfer_from: tb && currencyOf_(d.transfer_from) ? CUR_NAME[currencyOf_(d.transfer_from)] : d.transfer_from,
+    transfer_from: tb ? (CUR_NAME[currencyOf_(d.transfer_from) || currencyOf_(String(d.summary || '').split(/\bto\b/i)[0])] || d.transfer_from) : d.transfer_from,
     program: tb ? cleanProgram_(d.program) : d.program,
     expires: fmtDate_(d.expires),
     travel_dates: fmtDate_(d.travel_dates),
@@ -529,7 +532,13 @@ function scoreDeal_(deal, prof) {
   const parts = [];
   if (airBal > 0) parts.push(`${airBal.toLocaleString()} miles you hold`);
 
-  // card sources: partner map for the deal's airline, or the bonus's named card
+  // a transfer bonus is about one bank: if you don't hold it, the deal isn't yours
+  if (isTransferBonus) {
+    if (!bonusCur) return { score: Math.min(score, 10), reasons: ['The post doesn\'t say which bank this bonus is for'], value: '' };
+    if (!Number(prof.balances[bonusCur] || 0)) return { score: 0, reasons: [`This bonus is for ${CUR_NAME[bonusCur]} points, which you don't have`], value: '' };
+  }
+
+  // card sources: every card you hold that transfers to the program (the bonus bank gets its bonus)
   const cards = Object.keys(CARD_PARTNERS).filter(c =>
     Number(prof.balances[c] || 0) > 0 && ((air && CARD_PARTNERS[c][air]) || c === bonusCur));
   cards.forEach(c => {
@@ -538,7 +547,8 @@ function scoreDeal_(deal, prof) {
     const b = (c === bonusCur) ? bonus : 0;
     const miles = Math.round(bal * ratio * (1 + b / 100));
     reach += miles;
-    parts.push(`${bal.toLocaleString()} ${CUR_NAME[c]} → ${miles.toLocaleString()}${b ? ` with the ${b}% bonus` : ''}${ratio !== 1 ? ` at ${ratio}:1` : ''}`);
+    const how = [ratio !== 1 ? `${ratio} miles per point` : '', b ? `+${b}% bonus` : ''].filter(Boolean).join(', ');
+    parts.push(`${bal.toLocaleString()} ${CUR_NAME[c]} → ${miles.toLocaleString()}${how ? ` (${how})` : ''}`);
   });
 
   if (isTransferBonus && bonusCur && cards.indexOf(bonusCur) >= 0) {
