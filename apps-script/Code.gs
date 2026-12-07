@@ -152,12 +152,13 @@ function spotsKey_(program) {
 // Card currency -> airline transfer ratios (airline miles per 1 card point).
 // Source: US Credit Card Guide / AwardClaw / CreditCardChurning charts, Nov 2026. Re-check every few months.
 // Avios (BA, Iberia, Aer Lingus, Qatar) is one pool: Avios can be moved between those accounts.
+// Avianca LifeMiles added Dec 7, 2026 (Amex, Citi, Capital One, Bilt 1:1; not Chase): awardwallet.com, nerdwallet.com
 const CARD_PARTNERS = {
-  amex:        { delta: 1, aeroplan: 1, flying_blue: 1, ana: 1, avios: 1, cathay: 0.8, emirates: 0.8, jetblue: 0.8, singapore: 1, virgin: 1 },
+  amex:        { avianca: 1, delta: 1, aeroplan: 1, flying_blue: 1, ana: 1, avios: 1, cathay: 0.8, emirates: 0.8, jetblue: 0.8, singapore: 1, virgin: 1 },
   chase:       { united: 1, jetblue: 1, southwest: 1, avios: 1, flying_blue: 1, aeroplan: 1, virgin: 1, singapore: 1, cathay: 1 },
-  citi:        { copa: 1, aa: 1, flying_blue: 1, cathay: 1, emirates: 0.8, jetblue: 1, avios: 1, singapore: 1, turkish: 1, virgin: 1 },
-  capital_one: { copa: 0.75, aeroplan: 1, flying_blue: 1, avios: 1, cathay: 1, emirates: 0.75, jetblue: 0.6, singapore: 1, turkish: 1, virgin: 1 },
-  bilt:        { alaska: 1, avios: 1, aeroplan: 1, flying_blue: 1, cathay: 1, emirates: 1, jetblue: 1, southwest: 1, turkish: 1, united: 1, virgin: 1 },
+  citi:        { avianca: 1, copa: 1, aa: 1, flying_blue: 1, cathay: 1, emirates: 0.8, jetblue: 1, avios: 1, singapore: 1, turkish: 1, virgin: 1 },
+  capital_one: { avianca: 1, copa: 0.75, aeroplan: 1, flying_blue: 1, avios: 1, cathay: 1, emirates: 0.75, jetblue: 0.6, singapore: 1, turkish: 1, virgin: 1 },
+  bilt:        { avianca: 1, alaska: 1, avios: 1, aeroplan: 1, flying_blue: 1, cathay: 1, emirates: 1, jetblue: 1, southwest: 1, turkish: 1, united: 1, virgin: 1 },
 };
 
 const CUR_NAME = { amex: 'Amex', chase: 'Chase', citi: 'Citi', capital_one: 'Capital One', bilt: 'Bilt', rove: 'Rove', wells_fargo: 'Wells Fargo', us_bank: 'U.S. Bank' };
@@ -198,7 +199,8 @@ function rows_(name) {
 }
 
 function append_(name, obj) {
-  sheet_(name).appendRow(TABS[name].map(h => obj[h] === undefined ? '' : obj[h]));
+  // percents are stored as text ('10%) so Sheets can't turn them into 0.1
+  sheet_(name).appendRow(TABS[name].map(h => obj[h] === undefined ? '' : (h === 'bonus_pct' && obj[h] !== '') ? "'" + obj[h] : obj[h]));
 }
 
 function updateRow_(name, rowNum, obj) {
@@ -354,6 +356,11 @@ function parseInstinct_(subject, body, messageId, date) {
 
 /** First real percentage in a text ("10%, Dec 1–16, 2026" -> "10%"); '' when there is none or it is absurd. */
 function pct_(v) {
+  // Google Sheets turns a typed "10%" into the number 0.1: read it back as 10%
+  if (typeof v === 'number') {
+    if (v > 0 && v < 1) v = Math.round(v * 10000) / 100;
+    return v > 0 && v <= 300 ? v + '%' : '';
+  }
   const t = String(v || '');
   const m = t.match(/(?<![\d.])(\d{1,3}(?:\.\d+)?)\s*%/);
   if (m && Number(m[1]) > 0 && Number(m[1]) <= 300) return m[1] + '%';
@@ -910,7 +917,15 @@ function saveProfile_(p) {
 
 function getDeals_(email, all) {
   const prof = email ? getProfile_(email) : null;
-  const deals = rows_('Deals').map(d => { delete d._row; delete d.message_id; return tidyDeal_(d); });
+  // oldest first, so a repost or a second source of the same deal is dropped and the first one kept
+  const seen = {};
+  const deals = rows_('Deals').map(d => { delete d._row; delete d.message_id; return tidyDeal_(d); })
+    .sort((a, b) => new Date(a.received_at) - new Date(b.received_at))
+    .filter(d => {
+      const k = dealKey_(d); const t = new Date(d.received_at).getTime() || 0;
+      if (seen[k] !== undefined && t - seen[k] < CFG.DEDUPE_DAYS * 86400000) return false;
+      seen[k] = t; return true;
+    });
   const out = deals.map(d => {
     const s = prof ? scoreDeal_(d, prof) : { score: 0, reasons: [], value: '' };
     const sk = /transfer/i.test(d.type) ? spotsKey_(d.program) : null;
