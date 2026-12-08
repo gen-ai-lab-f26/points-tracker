@@ -599,6 +599,13 @@ function scoreDeal_(deal, prof) {
     score = Math.min(score, 10);
   }
 
+  // high taxes and fees (often fuel surcharges) make an award poor value: push it down the feed, never hide it
+  const fees = num_(deal.taxes_fees);
+  if (fees >= 150 && score > 0) {
+    score = Math.max(1, score - (fees >= 500 ? 50 : fees >= 300 ? 30 : 15));
+    reasons.push(`High fees: ${/[£€¥]/.test(String(deal.taxes_fees)) ? deal.taxes_fees : dollars_(deal.taxes_fees)}`);
+  }
+
   // cabin
   if (deal.cabin && prof.cabin !== 'any' && String(deal.cabin).toLowerCase().indexOf(prof.cabin) >= 0) score += 5;
 
