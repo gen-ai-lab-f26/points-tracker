@@ -168,3 +168,21 @@ select {
 .alliance__m{position:relative}
 .alliance__m[data-name]:hover::after,.alliance__m[data-name]:focus-visible::after{content:attr(data-name);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#000;color:#fff;font-size:11px;padding:4px 8px;border-radius:6px;white-space:nowrap;pointer-events:none;z-index:5}
 .alliance__m:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---- app audit (Dec 7) ---- */
+.nav__logo, .nav__links a { white-space: nowrap; }
+.show-sm { display: none; }
+@media (max-width: 639px) {
+  .nav__logo { font-size: 17px; }
+  .hide-sm { display: none; } .show-sm { display: inline; }
+  .card.deal { padding: var(--s-4); }
+  .deal__block, .alliance { padding: var(--s-3); }
+  .deal__big { font-size: 22px; }
+}
+.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
+/* the bonus math as rows: one source per line, the total last */
+.vrows { width: 100%; border-collapse: collapse; margin-top: var(--s-2); font-size: 14px; }
+.vrows td { padding: 7px 0; border-top: 1px solid var(--line); color: var(--muted); }
+.vrows td + td { text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: var(--s-3); }
+.vrows__total td { color: var(--accent); font-weight: 500; }
+.vrows__total td + td { color: var(--accent); }

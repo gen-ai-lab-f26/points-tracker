@@ -136,7 +136,7 @@ export default function Profile() {
 
       <section className="card">
         <h2>Destinations</h2>
-        <p className="muted">Up to 10. Your top 3 get instant emails.</p>
+        <p className="muted">Up to 10. Higher on the list counts more. Strong matches get an email.</p>
         <div style={{ margin: '8px 0 12px' }}>
           {SUGGESTED.filter(s => !p.destinations.some(d => d.place === s.toLowerCase())).map(s => <span key={s} className="chip pick" onClick={() => addPlace(s)}>+ {s}</span>)}
         </div>
@@ -170,7 +170,7 @@ export default function Profile() {
           <div>
             <label htmlFor="alerts">Email alerts</label>
             <select id="alerts" value={p.alert_mode} onChange={e => set('alert_mode', e.target.value)}>
-              <option value="instant_top3">Instant for high-value matches</option>
+              <option value="instant_top3">Email me strong matches</option>
               <option value="digest">None, I'll check the site</option>
               <option value="none">Pause all alerts</option>
             </select>
