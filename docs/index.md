@@ -74,15 +74,23 @@ Route search took 30 to 60 minutes, because it passed through an agent's inbox a
 
 ### Ideation & build studio · November 24
 
-[Your initial idea, repo setup, what you started building, and what you learned in class.]
+We started with the idea of something that helps travelers find the best deals before they're gone, by bringing the deals to them instead of making them search. We first researched scraping airline websites directly and found it was a tall task: rotating IP addresses, disguising the browser, and other work that would be hard and expensive.
+
+Almost by accident, we asked our agents, Instinct and Muse, to find deals for us, and they could. We then saw that many of these deals are already posted on X, Instagram and points newsletters. We used Muse's Meta integrations to watch Instagram deal accounts, and Instinct's browser use to cover X and newsletters.
 
 ### Build studio · December 1
 
-[What changed, and what your outside testers found.]
+Next we had to store and use what the agents found. We set up one email account that Muse and Instinct send every credit card rewards and flight deal to, and a Google Apps Script that reads those emails and stores each deal in a Google Sheet. Much of the work here was deciding which details are useful and why.
+
+### Build day · December 7
+
+Until now, all the work was prompting Muse and Instinct and writing the Apps Script. We connected a GitHub repo to Vercel to host everything, built the website and the user experience (setup, the ranked deal feed, route search, profile), and put it in front of potential users to try.
 
 ### Final demo · December 8
 
-Shipped: onboarding (cards, airline miles, airports, ranked destinations), a ranked deal feed with transfer math, email alerts, route search relayed to an agent, Instagram and newsletter ingestion, and auto-deploy from GitHub for both the site and the backend. Next: [what you would do next].
+Shipped: onboarding (cards, airline miles, airports, ranked destinations), a ranked deal feed with transfer math and the alliance airlines each program can book, email alerts, route search that answers in about a second (with an agent as fallback), Instagram, blog and newsletter ingestion, and auto-deploy from GitHub for both the site and the backend.
+
+Next: show the trade-off between options (for NYC to Bangkok, AA at 37,500 miles + $24.50 vs. Etihad at 25,000 + $290.20), add a real login, account for no-annual-fee Citi cards transferring at 0.7:1, and add deal sources beyond New York.
 
 ## Who did what
 
