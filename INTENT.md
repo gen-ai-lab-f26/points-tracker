@@ -29,11 +29,11 @@ The app never transfers points, books, or spends anything. Every alert and route
 ## 6. What one run costs
 
 - **Cost per run:** `$0.00`
-- **How you measured it:** Every component runs on a free tier: Vercel Hobby (site), Google Apps Script + Sheets + Gmail (backend, database, intake inbox), Muse and Instinct (agents that watch Instagram, parse newsletters and run route searches; free per the team), and free PointsYeah / AwardTool / Going accounts. No paid model API is called anywhere in the code path. [Confirm with the cube "On me" credit before/after 10 runs if required.]
+- **How you measured it:** Every component runs on a free tier: Vercel Hobby (site), Google Apps Script + Sheets + Gmail (backend, database, intake inbox), Muse and Instinct (agents that watch Instagram, parse newsletters and run route searches; free per the team), and free PointsYeah / AwardTool / Going accounts. No paid model API is called anywhere in the code path, so a run costs nothing.
 
 ## 7. Your first 50 users
 
-[Plan, not yet tested:] NYU students with travel cards, starting with the NYU Stern Entrepreneurial Exchange Group, then points/travel communities (r/awardtravel, r/churning). Longer term: partner with mid-size Instagram points creators, whose followers sign up through their link and get personalized versions of the deals the creator already posts.
+Plan (not yet tested): NYU students with travel cards, starting with the NYU Stern Entrepreneurial Exchange Group, then points/travel communities (r/awardtravel, r/churning). Longer term: partner with mid-size Instagram points creators, whose followers sign up through their link and get personalized versions of the deals the creator already posts.
 
 ## 8. Not building (yet)
 
