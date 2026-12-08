@@ -6,24 +6,56 @@ Log as you go. A check you ran beats a check you planned. Never invent a result,
 
 *The easy option your product has to beat: doing it by hand, or pasting it into a plain AI chat.*
 
-- **Baseline we used:** A plain AI chat given the same profile and deal as text. Run on 2026-12-07: each check's deal went into the prompt below, one fresh chat per check.
-- **Model or tool:** ChatGPT at chatgpt.com, logged out, default model (no model name is shown when logged out). Our browser agent pasted the prompts in.
+**In short:** a plain AI chat can find the same deals and do the same points math. The catch is that you have to ask it, in the right words, with your balances, every time you want to check. Points Tracker does that checking for you and tells you when something fits.
 
-Baseline prompt: "I have 20,000 Amex Membership Rewards, 30,000 Citi ThankYou and 5,000 Avios. I live in NYC and want to go to Tokyo (top priority) and Doha. Here's a deal: <deal>. Can I use it, how many miles can I get in that program, and am I short?"
+**Baseline we used:** ChatGPT at chatgpt.com, logged out, default model (no model name is shown when logged out). All runs on 2026-12-07, a fresh chat each time.
 
-**What the baseline showed:** With the profile and the deal typed in, ChatGPT got the points math right on all five checks. The differences were elsewhere. It has to be handed the profile and the deal every time. It answers with long multi-section replies that end in follow-up questions, not a verdict. It treated the Miami to Panama City deal as usable without noting that it does not leave from a home airport. It also raised one thing we do not model: no-annual-fee Citi cards transfer at 0.7:1, not 1:1. Checks 6–8 were run the same way later on 2026-12-07: same math on 6 and 8; on 7 it called a London → Rome fare "a good cash deal" for a NYC traveler before flagging the origin.
+### The real test: "find me the best deal to fly nyc to bkk in january"
 
-**Real task (2026-12-07):** "find me the best deal to fly nyc to bkk in january", typed into ChatGPT (logged out) the way a user would, then two follow-ups in the same chat.
+We typed this the way a person would, then followed up twice in the same chat.
 
-| Step | What we typed | ChatGPT's answer |
+| Step | What we typed | What ChatGPT answered |
 | --- | --- | --- |
-| 1 | find me the best deal to fly nyc to bkk in january | Cash only: ANA $706 round trip, Jan 27 – Feb 7, 1 stop. Asked how long the trip is |
+| 1 | find me the best deal to fly nyc to bkk in january | Cash only: ANA, $706 round trip, Jan 27 – Feb 7, 1 stop. Asked how long the trip is |
 | 2 | what about using miles? whats the best award deal for nyc to bkk in january | AA 37,500 + $24.50 (Jan 23), Etihad Guest 25,000 + $290.20 (Jan 18, 1 stop), United business 110,000. Cited PointsYeah and AwardTool. Asked which points we have |
 | 3 | i have 50,000 amex, 40,000 citi thankyou and 80,000 capital one. economy, one way. what should i book and which card do i transfer from? | Picked AA 37,500 from Citi. Listed Etihad 25,000 as a backup marked "Check Citi/Amex eligibility": it did not know which card reaches Etihad |
 
-**Points Tracker, no prompt:** the daily route check put JFK → BKK, Jan 20, 2027, Etihad Guest 25,000 + $290.20 (economy, 1 stop in Abu Dhabi) in the feed on Dec 7, marked "Reachable with Citi" and "Enough to book" (40,000 Citi → 40,000 Etihad Guest).
+**What Points Tracker did, with no prompt:** its daily route check put JFK → BKK, Jan 20, 2027, Etihad Guest 25,000 + $290.20 (economy, 1 stop in Abu Dhabi) in the feed on Dec 7, marked "Reachable with Citi" and "Enough to book" (40,000 Citi → 40,000 Etihad Guest).
 
-**What it shows:** both found the same 25,000-mile award, because ChatGPT searches the same sites we do. ChatGPT needed three messages, showed miles only when asked, and could not say which card transfers to Etihad. Points Tracker found it unasked and matched it to the user's Citi points. ChatGPT also weighed a trade-off we do not show: AA costs 12,500 more miles but $265.70 less in taxes.
+**What this shows:**
+
+- **Same deal.** Both found the 25,000-mile Etihad award, because ChatGPT searches the same sites we do.
+- **ChatGPT had to be pushed.** It took three messages, and it showed miles only when asked.
+- **ChatGPT didn't know the cards.** It couldn't say which of the user's cards transfers to Etihad. Points Tracker matched it to their Citi points.
+- **ChatGPT weighed a trade-off we don't.** AA costs 12,500 more miles but $265.70 less in taxes. Our feed shows only the Etihad price.
+
+### Why that matters
+
+To catch a deal like this with ChatGPT, you have to ask again whenever deals change, for every place you want to go. For example, someone with 3 destinations who checks twice a day, at 3 messages per search, types about 18 prompts a day (an illustration, not a measured number).
+
+Points Tracker does the asking:
+
+- It checks 16 sources every 30 minutes: 6 Instagram deal accounts and 10 points blogs.
+- It reads points newsletters every hour.
+- It searches award prices for the user's top destinations every morning at 8.
+- It emails the strong matches (a score of 70 or more): an award the user can book to a destination they picked from their home airport, or a transfer bonus on points they hold. The Bangkok deal (their #4 destination) scored 85. Weaker matches wait in the feed.
+- Deals reach the feed 15–60 minutes after they are posted, not instantly.
+
+### The fixed checks
+
+We also gave ChatGPT each of the 8 checks in section 2 as a typed prompt, with the profile and the deal written out:
+
+> "I have 20,000 Amex Membership Rewards, 30,000 Citi ThankYou and 5,000 Avios. I live in NYC and want to go to Tokyo (top priority) and Doha. Here's a deal: <deal>. Can I use it, how many miles can I get in that program, and am I short?"
+
+Checks 6–8 change the balances or destinations to match their row in section 2.
+
+**Result:**
+
+- **The math was right on all 8.** The answers were long and multi-section, and ended in follow-up questions rather than a verdict.
+- **It missed or buried the origin on the two "wrong airport" checks:**
+  - Check 5: it treated a Miami → Panama City deal as usable.
+  - Check 7: it opened with "a good cash deal" for a London → Rome fare, and only later said a New Yorker shouldn't fly to London for it.
+- **It raised one thing we don't model:** no-annual-fee Citi cards transfer at 0.7:1, not 1:1.
 
 ## 2. Checks (at least five, one meant to break it)
 
