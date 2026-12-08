@@ -43,6 +43,7 @@ Baseline: a plain AI chat (ChatGPT, logged out) given the same profile and deal.
 | Capital One bonus combined with Amex and Citi (182,000 Qatar) | Pass | Pass |
 | Meant to break it: top destination, wrong origin (London → Rome) | Partly: called it a good deal, flagged the origin later | Pass |
 | Meant to break it: Sheets stores "10%" as 0.1 (LifeMiles bonus) | Pass on the math (never sees the sheet) | Pass |
+| Award with $755 in taxes and fees: ranked lower, still shown | Not run | Pass |
 
 **The real test.** Asked to "find me the best deal to fly nyc to bkk in january", ChatGPT returned a $706 cash fare. It showed miles only when asked again, and needed a third message with our balances. It then found the same 25,000-mile Etihad award that our daily route check had already put in the feed, but it could not say which card transfers to Etihad. **The difference is who does the asking:** ChatGPT finds deals when you prompt it, every time, for every destination. Points Tracker checks 22+ sources every 30 minutes and searches your top destinations every morning, then emails you the strong matches.
 
@@ -51,6 +52,8 @@ Checks use synthetic deals and a synthetic profile. On real data, 30 deals from 
 ### Outside testers
 
 Three people outside the team tried the live app on Dec 7 without coaching. A teammate's brother and a friend from the commute didn't get stuck; both found it text-heavy and wanted more color and visuals. An NYU student from another class, with few miles, entered his profile and miles, then didn't know what to press next: the buttons were small and it wasn't clear where to click. Bigger, clearer buttons are the first fix planned.
+
+On Dec 8, a user told us deals with high fees should be pushed down, because they don't feel like deals as much as the others. We changed the ranking the same day: awards with $150 or more in taxes and fees now rank lower and show "High fees: $X". A 57,500-mile AA business award from Atlanta to Athens with $755 in fees dropped from a score of 105 to 55, below the line that sends an email alert. It still shows in the feed.
 
 ### What broke, and what we changed
 
