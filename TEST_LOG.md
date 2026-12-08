@@ -15,7 +15,7 @@ Baseline prompt: "I have 20,000 Amex Membership Rewards, 30,000 Citi ThankYou an
 
 ## 2. Checks (at least five, one meant to break it)
 
-Inputs are **synthetic** deals run against a **synthetic** profile (20,000 Amex, 30,000 Citi, 5,000 Avios; NYC airports; Tokyo #1, Doha #2). Run with `node tests/check.js`. Results below are from 2026-12-07.
+Inputs are **synthetic** deals run against a **synthetic** profile (20,000 Amex, 30,000 Citi, 5,000 Avios; NYC airports; Tokyo #1, Doha #2, Rome #3), except where the Notes column gives another profile. Run with `node tests/check.js`. Results below are from 2026-12-07; all 8 pass. Checks 6–8 were added later, each after a bug we saw in the live feed.
 
 | # | Check | Input | Baseline result | Our result | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -24,6 +24,9 @@ Inputs are **synthetic** deals run against a **synthetic** profile (20,000 Amex,
 | 3 | Combines every card that reaches the airline | Qatar JFK→Doha, 70,000 | Same: 55,000, short 15,000 at 1:1. Same 0.7:1 caveat (46,000, short 24,000) | Pass: Amex + Citi + Avios held = 55,000, "short 15,000" | |
 | 4 | Low priority when not a picked destination | Delta to Paris, 30,000 | Same: only Amex reaches Delta, 20,000, short 10,000. Also said Paris should wait behind Tokyo and Doha | Pass: score 20 (feed only, no alert), reachable via Amex, "short 10,000" | |
 | 5 | Meant to break it: irrelevant deal with look-alike text | Copa, Miami→Panama City ("Panama" contains "ANA") | No ANA mix-up. Treated the deal as usable (Citi to Copa, enough miles) and advised against it, but did not flag the Miami origin | Pass: score 0, not matched to ANA | Short program names like "ANA" are matched as whole words only |
+| 6 | Bonus from a two-word bank, combined with other cards | 15% Capital One → Qatar | Not run (added after the baseline) | Pass: 80,000 Capital One → 92,000 with the bonus, + Amex + Citi = 182,000 | Own profile: 50,000 Amex, 40,000 Citi, 80,000 Capital One. Added after the live feed ignored a Capital One bonus ("capital_one" was not read as Capital One) |
+| 7 | Meant to break it: top destination, wrong origin | Cash fare London → Rome (Rome is #3) | Not run (added after the baseline) | Pass: score 0, hidden from the feed | Added after a London → Rome fare showed up in the live feed for a NYC user |
+| 8 | Meant to break it: Google Sheets rewrites the bonus | 10% Amex → Avianca LifeMiles, stored by Sheets as the number 0.1 | Not run (added after the baseline) | Pass: 20,000 Amex → 22,000 (+10% bonus), + Citi = 52,000 | Added after the live feed showed "0.1%" for this real Dec 2026 bonus, and a second copy of it slipped past the duplicate check |
 
 **Real-data checks (2026-12-07):**
 
@@ -59,6 +62,7 @@ Inputs are **synthetic** deals run against a **synthetic** profile (20,000 Amex,
 - **How we found it:** Reading the live feed after the Instinct agent's alerts started arriving.
 - **What we changed:** The bonus is now the first real percentage in the text (1–300%, never part of a longer number), the program is the part after "to", dates are formatted back to "Dec 16, 2026", and stored rows are cleaned when read, so old bad rows display correctly too.
 - **How we checked the fix:** "35100013.5%" now reads as 35% from the summary, and 50,000 Amex → Marriott shows 67,500; `node tests/check.js` still passes all 5 checks.
+- **Follow-up (Dec 7):** a real 10% Amex → LifeMiles bonus then showed as "0.1%": Google Sheets stores a typed "10%" as the number 0.1. Bonuses are now saved as text, a stored 0.1 is read back as 10%, and check 8 covers it.
 
 Third failure (deployment): saving a profile hung and the API returned HTTP 500. Vercel's runtime logs showed `Failed to parse URL from npx vercel env add…`: the backend URL setting had been filled with a pasted command instead of the URL. We re-entered the setting, redeployed, and the profile saved.
 
