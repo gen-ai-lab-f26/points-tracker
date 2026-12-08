@@ -31,7 +31,7 @@ For NYC travelers with credit card points: a deal feed and alerts that only show
 
 ## Evidence
 
-Baseline: a plain AI chat (ChatGPT, logged out) given the same profile and deal. It got the points math right on all five, but has to be handed the profile and deal every time, gives long answers instead of a verdict, and missed that the Panama City deal leaves from Miami. The full log is in [TEST_LOG.md](https://github.com/gen-ai-lab-f26/points-tracker/blob/main/TEST_LOG.md).
+Baseline: a plain AI chat (ChatGPT, logged out) given the same profile and deal. It got the points math right on all five, but has to be handed the profile and deal every time, gives long answers instead of a verdict, and missed or buried origin problems (Miami → Panama City, London → Rome). The full log is in [TEST_LOG.md](https://github.com/gen-ai-lab-f26/points-tracker/blob/main/TEST_LOG.md).
 
 | Check | Baseline | Points Tracker |
 | --- | --- | --- |
@@ -40,9 +40,9 @@ Baseline: a plain AI chat (ChatGPT, logged out) given the same profile and deal.
 | Qatar award: combines Amex + Citi + Avios held | Pass | Pass |
 | Delta to an unpicked destination: feed only, no alert | Pass | Pass |
 | Meant to break it: look-alike text ("Panama" vs "ANA") | Partly: no ANA mix-up, but missed the Miami origin | Pass |
-| Capital One bonus combined with Amex and Citi (182,000 Qatar) | Not run | Pass |
-| Meant to break it: top destination, wrong origin (London → Rome) | Not run | Pass |
-| Meant to break it: Sheets stores "10%" as 0.1 (LifeMiles bonus) | Not run | Pass |
+| Capital One bonus combined with Amex and Citi (182,000 Qatar) | Pass | Pass |
+| Meant to break it: top destination, wrong origin (London → Rome) | Partly: called it a good deal, flagged the origin later | Pass |
+| Meant to break it: Sheets stores "10%" as 0.1 (LifeMiles bonus) | Pass on the math (never sees the sheet) | Pass |
 
 Checks use synthetic deals and a synthetic profile. On real data, 30 deals from 123 Instagram posts flowed into the live feed, and 22 non-deal emails produced 0 false deals.
 
