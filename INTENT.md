@@ -30,6 +30,7 @@ The app never transfers points, books, or spends anything. Every alert and route
 
 - **Cost per run:** `$0.00`
 - **How you measured it:** Every component runs on a free tier: Vercel Hobby (site), Google Apps Script + Sheets + Gmail (backend, database, intake inbox), Muse and Instinct (agents that watch Instagram, parse newsletters and run route searches; free per the team), and free PointsYeah / AwardTool / Going accounts. No paid model API is called anywhere in the code path, so a run costs nothing.
+- **Per month at 50 users:** `$0` for AI and `$0` for hosting, since every part stays on a free tier. Free-tier limits would hit before any bill: about 100 alert emails a day from one personal Google account, and one agent account handling every route search. Past that, we would need a paid email service and a real database.
 
 ## 7. Your first 50 users
 
