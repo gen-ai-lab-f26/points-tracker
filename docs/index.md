@@ -44,7 +44,7 @@ Baseline: a plain AI chat (ChatGPT, logged out) given the same profile and deal.
 | Meant to break it: top destination, wrong origin (London → Rome) | Partly: called it a good deal, flagged the origin later | Pass |
 | Meant to break it: Sheets stores "10%" as 0.1 (LifeMiles bonus) | Pass on the math (never sees the sheet) | Pass |
 
-**The real test.** Asked to "find me the best deal to fly nyc to bkk in january", ChatGPT returned a $706 cash fare. It showed miles only when asked again, and needed a third message with our balances. It then found the same 25,000-mile Etihad award that our daily route check had already put in the feed, but it could not say which card transfers to Etihad. **The difference is who does the asking:** ChatGPT finds deals when you prompt it, every time, for every destination. Points Tracker checks 16 sources every 30 minutes and searches your top destinations every morning, then emails you the strong matches.
+**The real test.** Asked to "find me the best deal to fly nyc to bkk in january", ChatGPT returned a $706 cash fare. It showed miles only when asked again, and needed a third message with our balances. It then found the same 25,000-mile Etihad award that our daily route check had already put in the feed, but it could not say which card transfers to Etihad. **The difference is who does the asking:** ChatGPT finds deals when you prompt it, every time, for every destination. Points Tracker checks 22+ sources every 30 minutes and searches your top destinations every morning, then emails you the strong matches.
 
 Checks use synthetic deals and a synthetic profile. On real data, 30 deals from 123 Instagram posts flowed into the live feed, and 22 non-deal emails produced 0 false deals.
 
