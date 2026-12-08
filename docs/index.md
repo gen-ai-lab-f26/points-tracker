@@ -50,7 +50,7 @@ Checks use synthetic deals and a synthetic profile. On real data, 30 deals from 
 
 ### Outside testers
 
-[What two or three people outside your team did when you handed it over without coaching, and where they got stuck.]
+Three people outside the team tried the live app on Dec 7 without coaching. A teammate's brother and a friend from the commute didn't get stuck; both found it text-heavy and wanted more color and visuals. An NYU student from another class, with few miles, entered his profile and miles, then didn't know what to press next: the buttons were small and it wasn't clear where to click. Bigger, clearer buttons are the first fix planned.
 
 ### What broke, and what we changed
 
@@ -92,7 +92,7 @@ Until now, all the work was prompting Muse and Instinct and writing the Apps Scr
 
 Shipped: onboarding (cards, airline miles, airports, ranked destinations), a ranked deal feed with transfer math and the alliance airlines each program can book, email alerts, route search that answers in about a second (with an agent as fallback), Instagram, blog and newsletter ingestion, and auto-deploy from GitHub for both the site and the backend.
 
-Next: show the trade-off between options (for NYC to Bangkok, AA at 37,500 miles + $24.50 vs. Etihad at 25,000 + $290.20), add a real login, account for no-annual-fee Citi cards transferring at 0.7:1, and add deal sources beyond New York.
+Next: bigger, clearer buttons and more visuals (what our testers asked for), show the trade-off between options (for NYC to Bangkok, AA at 37,500 miles + $24.50 vs. Etihad at 25,000 + $290.20), add a real login, account for no-annual-fee Citi cards transferring at 0.7:1, and add deal sources beyond New York.
 
 ## Who did what
 

@@ -5,7 +5,7 @@
 ## 1. Who is it for?
 
 - **The person:** NYC-based students and young professionals who hold one or more transferable-points credit cards (Amex, Chase, Citi, Capital One, Bilt) and want to use them for flights, but don't follow points blogs and Instagram deal accounts every day.
-- **How you'll reach them to test:** [Names/roles of 2–3 testers, e.g. friends with Amex/Chase cards, members of the NYU Stern Entrepreneurial Exchange Group.]
+- **How you'll reach them to test:** Through our own network: a teammate's brother, a friend from the commute, and an NYU student from another class with few miles. All three tried the live app on Dec 7 (results in TEST_LOG.md, section 3).
 
 ## 2. Their workflow today, and with your product
 
