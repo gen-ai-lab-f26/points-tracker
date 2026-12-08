@@ -112,6 +112,34 @@
   .pt-field { border: 1px solid var(--u-line); border-radius: var(--u-r); padding: 8px 12px; }
   .pt-field small { display: block; font-size: 13px; color: var(--u-muted); } .pt-field b { font-weight: 500; }
   @media (max-width: 639px) { .pt-route { left: var(--s-4); top: var(--s-4); width: 480px; } }
+  /* ---- layout audit (Dec 7): sections size to their content, not to whole screens ----
+     The kit made every section exactly 1 or 2 screen-heights tall, which left big empty bands under short
+     sections and cropped tall ones. Here every section is as tall as what it holds, with one even rhythm. */
+  main > :is(section, .section):not(.hero), footer.closing { height: auto !important; min-height: 0 !important; display: block !important; padding: var(--sec-y) 0 !important; }
+  main > :is(section, .section) > :is(.wrap, .container), footer.closing > .wrap { height: auto !important; }
+  main > .section.g2 > .wrap { display: flex !important; flex-direction: column; row-gap: var(--card-gap) !important; }
+  main > .section.g2 > .wrap > * { align-self: stretch; }
+  main > :is(section, .section) > .wrap > .fill, .group > .fill { flex: none !important; }
+  :root { --sec-y: 96px; }
+  @media (max-width: 1023px) { :root { --sec-y: 72px; } }
+  @media (max-width: 639px) { :root { --sec-y: 56px; } }
+  /* the hero: as tall as its content, so no empty band before the next section */
+  main > .hero { height: auto !important; min-height: 0 !important; padding-bottom: var(--sec-y) !important; }
+  main > .hero + .section { padding-top: 0 !important; }
+  /* side frames (diagram, route search) hug their content instead of stretching to the screen */
+  .frame--split { height: auto !important; align-self: start; }
+  .frame--split .stage { height: auto !important; }
+  /* the heading block lines up with the top of its frame */
+  #sources .grid, #routes .grid, #faq .grid { align-items: start; }
+  /* green pills: dark text on green (a grey row rule was winning, so the text vanished) */
+  .pt-row .pt-chip--hot, .pt-chip--hot { color: var(--u-accent-ink, #1c1c1c) !important; }
+  /* phone: card panels show their whole fragment instead of a cropped 180px window */
+  @media (max-width: 639px) { #matching .panel { height: auto !important; max-height: none !important; } }
+  /* closing call to action: a normal button, not a full-width bar */
+  .closing__cta.close--type > .btn--xl { align-self: flex-start !important; width: auto !important; font-size: 18px; padding: 16px 28px; gap: 12px; }
+  /* split frames: no forced height ratio, so the route search card has no empty band under it */
+  @media (min-width: 1024px) { #routes .frame { --ratio: 66% !important; } }
+  @media (max-width: 639px) { #routes .frame { --ratio: 118% !important; } }
 </style>
 </head>
 <body>
@@ -310,7 +338,7 @@
     <div class="wrap">
       <div class="grid">
         <div class="span-5 stack-6">
-          <h2 id="routes-h">Points Tracker route search</h2>
+          <h2 id="routes-h">Search any route in about a second</h2>
           <p class="t-lead">Enter a route, a date and a cabin. Points Tracker checks cached award prices on PointsYeah and answers in about a second.</p>
           <p>When that preview is busy, an agent searches AwardTool and posts the result within 30 minutes.</p>
           <p><a class="link" href="/route">Search a route</a></p>
@@ -342,13 +370,6 @@
         <div class="span-5 stack-4">
           <h2 id="faq-h">Questions</h2>
           <p>Where deals come from, how fast they arrive, and what the app does with your points.</p>
-          <p><a class="link" href="mailto:hello@pointstracker.example">Email us</a></p>
-          <div class="ui pt-frag pt-frag--static" role="img" aria-label="The points step of setup: Amex, Citi and Avios balances typed in by hand">
-            <div class="pt-frag__head"><b>Your points</b><span>typed in at setup</span></div>
-            <div class="pt-row"><b>Amex Membership Rewards</b><span>20,000</span></div>
-            <div class="pt-row"><b>Citi ThankYou</b><span>30,000</span></div>
-            <div class="pt-row"><b>Avios</b><span>5,000</span></div>
-          </div>
         </div>
         <div class="faq span-6 start-7">
           <div class="faq__item"><h3>Does Points Tracker transfer points or book flights?</h3><p>No. It shows the deal and the math. You transfer and book on your bank's and the airline's own sites.</p></div>
