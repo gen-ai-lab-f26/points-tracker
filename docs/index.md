@@ -66,9 +66,11 @@ Route search took 30 to 60 minutes, because it passed through an agent's inbox a
 
 ## Our call
 
-**[Ready for real users / Needs another round / Stop here]**
+**Needs another round.**
 
-[Two or three sentences on why, pointing to your evidence.]
+The core idea works: Points Tracker found the same 25,000-mile Etihad award ChatGPT did, without being asked, and matched it to the user's cards. But route search depends on a free preview that returned "busy" twice in testing and falls back to an agent search that took 14–19 minutes. Storage (a Google Sheet) and email (one Gmail account, about 100 a day) would not hold up past a handful of users. Before real users, it needs a proper database and email service, a real login, and a backup if one of the two agents that feed it goes down.
+
+Other limits: the agent can misread a deal, the card-to-airline table is updated by hand, the feed doesn't yet show trade-offs between options, reading Instagram through an agent may not fit Instagram's rules, and testing so far is thin. Details are in [TEST_LOG.md](https://github.com/gen-ai-lab-f26/points-tracker/blob/main/TEST_LOG.md).
 
 ## Build log
 

@@ -115,8 +115,12 @@ Third failure (deployment): saving a profile hung and the API returned HTTP 500.
 - **Speed:** deals arrive 15–60 minutes after they're posted (agent check interval + 5-minute ingestion). Fast-disappearing award seats may be gone.
 - **Mostly cash fares so far:** Instagram deal accounts post mostly cash fares; points deals depend on newsletters, which we only started parsing on Dec 7.
 - **Agent extraction errors:** deals are extracted by an AI agent from captions, images and newsletters; a wrong field (date, price, route) passes straight into the feed.
-- **Static transfer-partner table:** card → airline partners and ratios are hard-coded from Nov 2026 charts and must be updated by hand when banks change partners.
+- **Static transfer-partner table:** card → airline partners and ratios are hard-coded from Nov 2026 charts and must be updated by hand when banks change partners. We found Avianca LifeMiles missing on Dec 7, and the table does not know that no-annual-fee Citi cards transfer at 0.7:1.
 - **Place matching:** destinations are matched with a small built-in city/region list; unlisted places only match by exact name or airport code.
 - **No login:** profiles are keyed by email address with no password, so anyone who knows a user's email could load their profile. Fine for a prototype, not for real users.
-- **Route search prices are cached, not live seats:** the PointsYeah preview returns up to 3 cached prices; seats must be confirmed on the airline before transferring. Its rate limits are not published, so heavy use may fall back to the slower agent.
-- **Scale:** the backend sends email from a personal Google account (≈100 emails/day), and route searches the preview can't answer are handled by one agent account.
+- **Route search depends on a free preview:** the PointsYeah preview returns up to 3 cached prices, not live seats, so seats must be confirmed on the airline before transferring. It publishes no rate limit but answered "busy" twice in testing, and every user shares our one server's access; we have not checked whether its terms allow an app to call it this way. When it is busy, the agent fallback took 14 and 19 minutes in our two measured runs.
+- **Storage and email don't scale:** the database is a Google Sheet, and alerts go out from a personal Google account (≈100 emails/day). Fine for a handful of users; more needs a real database and an email service.
+- **Two agents feed everything:** every deal comes through Muse and Instinct. If either changes its free plan, pauses, or loses permission to send, the feed stops (it did once, when sends were held for approval).
+- **No trade-off view:** the feed shows one price per deal, not choices like AA 37,500 + $24.50 vs. Etihad 25,000 + $290.20.
+- **Instagram:** reading deal accounts through an agent may not fit Instagram's rules, and accounts can change or disappear.
+- **Thin testing:** so far, real use is mostly one person.
