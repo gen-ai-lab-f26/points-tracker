@@ -3,6 +3,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, getEmail } from '../../lib/client';
 
+// Sheets hands back plain numbers: 33000 -> "33,000", 454.2 -> "$454.20"; text like "33,000 miles" is left as written
+const fmtPts = v => (typeof v === 'number' || /^\d+$/.test(String(v).trim())) ? Number(v).toLocaleString('en-US') : v;
+const fmtUsd = v => { const t = String(v ?? '').trim(); if (!t || /[$€£a-z]/i.test(t)) return t; const n = Number(t.replace(/,/g, '')); return Number.isFinite(n) ? '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : t; };
+
 export default function RouteSearch() {
   const [email, setE] = useState(null);
   const [f, setF] = useState({ origin: 'JFK', destination: '', date: '', cabin: 'economy' });
@@ -62,7 +66,7 @@ export default function RouteSearch() {
           <div className="card" key={i}>
             <strong>{o.points} {o.program}</strong>
             <div className="muted" style={{ fontSize: 14 }}>{o.from} → {o.to} · {o.cabin} · {o.stops.replace(/^1 stop\(s\)$/, '1 stop').replace(/stop\(s\)/, 'stops')} · {o.when} · + {o.taxes} taxes</div>
-            {o.banks && <div className="muted" style={{ fontSize: 14, marginTop: 4 }}>Transfer from: {o.banks}</div>}
+            {o.banks && <div className="muted" style={{ fontSize: 14, marginTop: 4 }}>Transfer from: {String(o.banks).replace(/American Exp(?:ress)?\.? Membership Rewards/g, 'Amex Membership Rewards')}</div>}
             {o.link && <a className="value" href={o.link} target="_blank" rel="noopener">See dates and flights on PointsYeah</a>}
           </div>
         ))}
@@ -80,9 +84,9 @@ export default function RouteSearch() {
           {r.status === 'done' && (
             <div className="kv" style={{ marginTop: 10 }}>
               {r.program && <><span className="muted">Program</span><span>{r.program}</span></>}
-              {r.points_cost && <><span className="muted">Points</span><span className="value">{r.points_cost}</span></>}
-              {r.taxes_fees && <><span className="muted">Fees</span><span>{r.taxes_fees}</span></>}
-              {r.cash_price && <><span className="muted">Cash price</span><span>{r.cash_price}</span></>}
+              {r.points_cost && <><span className="muted">Points</span><span className="value">{fmtPts(r.points_cost)}</span></>}
+              {r.taxes_fees && <><span className="muted">Taxes and fees</span><span>{fmtUsd(r.taxes_fees)}</span></>}
+              {r.cash_price && <><span className="muted">Cash price</span><span>{fmtUsd(r.cash_price)}</span></>}
               {r.flight && <><span className="muted">Flight</span><span>{r.flight}</span></>}
               {r.notes && <><span className="muted">Notes</span><span>{r.notes}</span></>}
               {r.source_link && <><span className="muted">Link</span><a href={r.source_link} target="_blank" rel="noopener" style={{ color: 'var(--accent)' }}>See dates and flights</a></>}

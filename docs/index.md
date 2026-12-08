@@ -17,7 +17,7 @@ For NYC travelers with credit card points: a deal feed and alerts that only show
 
 ## See it work
 
-![Replace demo.png with a screenshot or GIF of your product running on a real case](demo.png)
+![The Points Tracker deal feed on Dec 7, 2026: a 12,500-mile American AAdvantage award from JFK, reachable with the user's Citi points, with the 16 oneworld airlines those miles can book](demo.png)
 
 [Watch our 90-second demo video](https://example.com) [add the link before December 8]
 
