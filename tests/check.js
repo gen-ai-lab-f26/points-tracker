@@ -38,6 +38,9 @@ const checks = [
   ['Sheets turned "10%" into 0.1: still read as a 10% bonus (Amex → LifeMiles)',
     'Type: transfer bonus\nProgram: Avianca LifeMiles\nTransfer from: amex\nBonus %: 10%',
     r => /22,000/.test(r.value) && !/0\.1%/.test(r.value), null, d => { d.bonus_pct = 0.1; return d; }],
+  ['Award with high taxes and fees is pushed down, not hidden (AA JFK→HND 35k + $755)',
+    'Type: award space\nProgram: American AAdvantage\nOrigin: JFK\nDestination: Tokyo (HND)\nPoints cost: 35,000\nTaxes/fees: $755.00',
+    r => r.score > 0 && r.score < 70 && r.reasons.includes('High fees: $755')],
 ];
 
 let failed = 0;
