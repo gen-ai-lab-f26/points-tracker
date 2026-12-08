@@ -21,7 +21,7 @@ export default function RootLayout({ children }) {
             <a className="nav__logo" href="/"><span className="mark" aria-hidden="true" />Points Tracker</a>
             <nav className="nav__links" aria-label="App">
               <Link href="/deals">Deals</Link>
-              <Link href="/route">Search a route</Link>
+              <Link href="/route"><span className="hide-sm">Search a route</span><span className="show-sm">Search</span></Link>
               <Link href="/profile">Profile</Link>
             </nav>
           </div>

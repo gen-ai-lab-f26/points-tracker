@@ -42,6 +42,25 @@ const addedAgo = v => {
   if (d < 7) return `Added ${d} days ago`;
   return 'Added ' + t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 };
+// "12,500 AAdvantage miles", "25000", "35k" -> 12500 / 25000 / 35000; null when there is no number
+const ptsOf = v => { const m = String(v ?? '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*(k)?/i); return m ? Math.round(parseFloat(m[1]) * (m[2] ? 1000 : 1)) : null; };
+// "50,000 Amex → 55,000 (+10% bonus) + 40,000 Citi → 40,000 = 95,000 LifeMiles" -> rows, then the total
+function ValueRows({ value, program }) {
+  const [lhs, rhs] = String(value).split(' = ');
+  const prog = program || '';
+  const rows = lhs.split(' + ').map(part => {
+    const m = part.match(/^(.*?)\s+→\s+([\d,]+)(.*)$/);
+    return m ? [m[1] + (m[3].replace(prog, '').trim() ? ' ' + m[3].replace(prog, '').trim() : ''), m[2]] : [part.replace(prog, '').trim(), ''];
+  });
+  return (
+    <table className="vrows">
+      <tbody>
+        {rows.map(([a, b]) => <tr key={a}><td>{a}</td><td>{b}</td></tr>)}
+        {rhs && <tr className="vrows__total"><td>Total in {prog || 'miles'}</td><td>{rhs.replace(prog, '').trim()}</td></tr>}
+      </tbody>
+    </table>
+  );
+}
 const cap = s => (s ? String(s)[0].toUpperCase() + String(s).slice(1) : '');
 
 function badge(score) {
@@ -135,7 +154,7 @@ export default function Deals() {
                       ))}
                     </div>);
                 })()}
-                <p className="deal__type">{cap(d.type) || 'Deal'}{groupOf(d) === 'flights' && <span className={'deal__trip' + (tripOf(d) === 'Not stated' ? ' deal__trip--unknown' : '')}>{tripOf(d)}</span>}{prem && <span className="deal__cabin">{prem}</span>}</p>
+                <p className="deal__type">{cap(d.type) || 'Deal'}{groupOf(d) === 'flights' && tripOf(d) !== 'Not stated' && <span className="deal__trip">{tripOf(d)}</span>}{prem && <span className="deal__cabin">{prem}</span>}</p>
                 <h2 className="deal__title">
                   {d.origin || d.destination ? `${d.origin || '?'} → ${d.destination || '?'}` : (d.program || d.summary)}
                 </h2>
@@ -158,22 +177,22 @@ export default function Deals() {
                 <section className="deal__block">
                   <p className="deal__label">Cash</p>
                   <p className="deal__big">{textNums(commas(money(stripTrip(d.cash_price))))}</p>
-                  {d.travel_dates && <p className="muted">{d.travel_dates}</p>}
+                  {d.travel_dates && <p className="muted">Travel: {d.travel_dates}</p>}
                 </section>
               )}
               {b.includes('points') && (
                 <section className="deal__block">
                   <p className="deal__label">Points</p>
-                  <p className="deal__big">{commas(d.points_cost)}{/[a-z]/i.test(String(d.points_cost)) ? null : d.program ? <> <span className="muted deal__unit">{d.program}</span></> : ' miles'}</p>
+                  <p className="deal__big">{ptsOf(d.points_cost) ? <>{ptsOf(d.points_cost).toLocaleString('en-US')} <span className="muted deal__unit">{d.program || 'miles'}</span></> : commas(d.points_cost)}</p>
                   {d.taxes_fees && <p className="muted">+ {money(d.taxes_fees)} taxes and fees</p>}
-                  {d.travel_dates && !b.includes('cash') && <p className="muted">{d.travel_dates}</p>}
+                  {d.travel_dates && !b.includes('cash') && <p className="muted">Travel: {d.travel_dates}</p>}
                   {pointReasons.filter(r => !/can't reach|no us card|don't have|doesn't say which bank/i.test(r)).length > 0 && <p className="muted deal__why">{pointReasons.filter(r => !/can't reach|no us card|don't have|doesn't say which bank/i.test(r)).join(' · ')}</p>}
                   {pointReasons.filter(r => /can't reach|no us card|don't have|doesn't say which bank/i.test(r)).map(r => <p key={r} className="deal__warn">{r}</p>)}
                 </section>
               )}
               {b.includes('bonus') && (
                 <section className="deal__block">
-                  <p className="deal__label">Transfer bonus</p>
+                  <p className="deal__label">Bonus</p>
                   <p className="deal__big">{d.bonus_pct || '?'} {d.transfer_from ? <span className="muted deal__unit">{cap(d.transfer_from)} → {d.program}</span> : null}</p>
                   {d.expires && <p className="muted">Ends {d.expires}</p>}
                   {d.spots && d.spots.length > 0 && (
@@ -186,7 +205,7 @@ export default function Deals() {
                       ))}
                     </div>
                   )}
-                  {d.value && <p className="value">{d.value}</p>}
+                  {d.value && <ValueRows value={d.value} program={d.program} />}
                   {pointReasons.filter(r => !/can't reach|no us card|don't have|doesn't say which bank/i.test(r)).length > 0 && <p className="muted deal__why">{pointReasons.filter(r => !/can't reach|no us card|don't have|doesn't say which bank/i.test(r)).join(' · ')}</p>}
                   {pointReasons.filter(r => /can't reach|no us card|don't have|doesn't say which bank/i.test(r)).map(r => <p key={r} className="deal__warn">{r}</p>)}
                 </section>
@@ -221,7 +240,7 @@ export default function Deals() {
             })()}
 
             <footer className="deal__foot">
-              {placeReasons.length > 0 && <span>{cap(placeReasons.join(' · '))}</span>}
+              {placeReasons.length > 0 && <span>{placeReasons.map(cap).join(' · ')}</span>}
               {src.url ? <a href={src.url} target="_blank" rel="noopener">{src.who} ↗</a> : <span>{src.who !== 'Source' ? src.who : ''}</span>}
             </footer>
           </article>

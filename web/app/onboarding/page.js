@@ -113,7 +113,7 @@ export default function Onboarding() {
 
         {step === 3 && <>
           <h2>Where do you want to go?</h2>
-          <p className="muted">Pick up to 10. Top 3 get instant alerts. Use the arrows to rank.</p>
+          <p className="muted">Pick up to 10, then rank them with the arrows. Higher on the list counts more.</p>
           <div style={{ margin: '8px 0 12px' }}>
             {SUGGESTED.map(s => <span key={s} className="chip pick" onClick={() => addPlace(s)}>+ {s}</span>)}
           </div>
@@ -144,7 +144,7 @@ export default function Onboarding() {
         {step === 4 && <>
           <h2>How should we alert you?</h2>
           <select value={p.alert_mode} onChange={e => set('alert_mode', e.target.value)}>
-            <option value="instant_top3">Instant email for high-value matches, everything else on the site</option>
+            <option value="instant_top3">Email me strong matches, everything else on the site</option>
             <option value="digest">No instant alerts, I'll check the site</option>
             <option value="none">Pause all alerts</option>
           </select>
