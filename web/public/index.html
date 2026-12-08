@@ -59,6 +59,7 @@
   .pt-row b { font-weight: 500; color: var(--u-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pt-row span { color: var(--u-muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pt-row.is-on { background: var(--u-soft); }
+  .pt-row.is-on span:not(.pt-chip) { color: color-mix(in srgb, var(--u-ink) 72%, transparent); }
   .pt-chip { justify-self: end; align-self: start; font-size: 13px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--u-line); color: var(--u-muted); white-space: nowrap; }
   .pt-chip--hot { border-color: transparent; background: var(--u-accent); color: var(--u-accent-ink); }
   .pt-open { padding: 20px 24px; display: grid; gap: 14px; align-content: start; }
@@ -92,6 +93,8 @@
   #matching .panel { --p-h: 280px; }
   @media (min-width: 1024px) and (max-width: 1279px) { #matching .panel { --p-h: 236px; } }
   .pt-stats { margin-top: var(--s-8); }
+  /* number first, then what it counts; numbers line up across the row */
+  .pt-stats > div { flex-direction: column; justify-content: flex-start; }
   .pt-frag--static { position: relative; left: auto; right: auto; top: auto; margin-top: var(--s-6); }
   .hero--centred .hero__lead { color: var(--ink); }
   .ui.pt-frag--static { position: relative; left: auto; right: auto; top: auto; margin-top: var(--s-6); }
@@ -163,7 +166,7 @@
         <p class="hero__lead">Add your cards and miles once. Points Tracker reads each new transfer bonus and award deal, works out what your points reach, and emails the ones you can book.</p>
         <div class="btn-row"><a class="btn btn--primary" href="/onboarding">Set up your profile</a><a class="btn btn--secondary" href="/deals">See the deal feed</a></div>
       </div>
-      <div class="hero__window" data-fx="gradient-mesh" data-fx-seed="7" role="img" aria-label="Points Tracker opening an American AAdvantage award from New York to Tokyo and showing the Citi points that reach it">
+      <div class="hero__window" data-fx="gradient-mesh" data-fx-seed="7" data-ui-pause-host role="img" aria-label="Points Tracker opening an American AAdvantage award from New York to Tokyo and showing the Citi points that reach it">
         <div class="ly-piece ui pt-win" aria-hidden="true">
           <div class="pt-win__bar"><b>Your deals</b><span class="hide-sm">· ranked for your points</span><span class="sp"></span><span>JFK · EWR · LGA</span></div>
           <div class="pt-win__body">
@@ -257,10 +260,6 @@
               <div class="pt-row"><b>JetBlue TrueBlue</b><span>0.8</span></div>
             </div></div>
           </article>
-        </div>
-      </div>
-      <div class="group">
-        <div class="grid">
           <article class="card card--row span-6">
             <h3>Ranks by the places you picked</h3>
             <p>Your top three destinations get an email when a deal fits. The rest wait in the feed.</p>
@@ -300,8 +299,8 @@
       </div>
       <div class="stats pt-stats" data-moment="counter-rolls">
         <div class="stat"><p class="t-stat">5</p><p class="t-small">card programs: Amex, Chase, Citi, Capital One and Bilt</p></div>
-        <div class="stat"><p class="t-stat">15</p><p class="t-small">airline programs, with BA, Iberia, Aer Lingus and Qatar Avios as one pool</p></div>
-        <div class="stat"><p class="t-stat">48</p><p class="t-small">card-to-airline transfer pairs, each with its ratio</p></div>
+        <div class="stat"><p class="t-stat">17</p><p class="t-small">airline programs, with BA, Iberia, Aer Lingus and Qatar Avios as one pool</p></div>
+        <div class="stat"><p class="t-stat">54</p><p class="t-small">card-to-airline transfer pairs, each with its ratio</p></div>
         <div class="stat"><p class="t-stat">14 days</p><p class="t-small">that a deal is remembered, so a repeat never reaches you</p></div>
       </div>
     </div>
