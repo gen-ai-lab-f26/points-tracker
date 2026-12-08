@@ -13,6 +13,18 @@ Baseline prompt: "I have 20,000 Amex Membership Rewards, 30,000 Citi ThankYou an
 
 **What the baseline showed:** With the profile and the deal typed in, ChatGPT got the points math right on all five checks. The differences were elsewhere. It has to be handed the profile and the deal every time. It answers with long multi-section replies that end in follow-up questions, not a verdict. It treated the Miami to Panama City deal as usable without noting that it does not leave from a home airport. It also raised one thing we do not model: no-annual-fee Citi cards transfer at 0.7:1, not 1:1. Checks 6–8 were run the same way later on 2026-12-07: same math on 6 and 8; on 7 it called a London → Rome fare "a good cash deal" for a NYC traveler before flagging the origin.
 
+**Real task (2026-12-07):** "find me the best deal to fly nyc to bkk in january", typed into ChatGPT (logged out) the way a user would, then two follow-ups in the same chat.
+
+| Step | What we typed | ChatGPT's answer |
+| --- | --- | --- |
+| 1 | find me the best deal to fly nyc to bkk in january | Cash only: ANA $706 round trip, Jan 27 – Feb 7, 1 stop. Asked how long the trip is |
+| 2 | what about using miles? whats the best award deal for nyc to bkk in january | AA 37,500 + $24.50 (Jan 23), Etihad Guest 25,000 + $290.20 (Jan 18, 1 stop), United business 110,000. Cited PointsYeah and AwardTool. Asked which points we have |
+| 3 | i have 50,000 amex, 40,000 citi thankyou and 80,000 capital one. economy, one way. what should i book and which card do i transfer from? | Picked AA 37,500 from Citi. Listed Etihad 25,000 as a backup marked "Check Citi/Amex eligibility": it did not know which card reaches Etihad |
+
+**Points Tracker, no prompt:** the daily route check put JFK → BKK, Jan 20, 2027, Etihad Guest 25,000 + $290.20 (economy, 1 stop in Abu Dhabi) in the feed on Dec 7, marked "Reachable with Citi" and "Enough to book" (40,000 Citi → 40,000 Etihad Guest).
+
+**What it shows:** both found the same 25,000-mile award, because ChatGPT searches the same sites we do. ChatGPT needed three messages, showed miles only when asked, and could not say which card transfers to Etihad. Points Tracker found it unasked and matched it to the user's Citi points. ChatGPT also weighed a trade-off we do not show: AA costs 12,500 more miles but $265.70 less in taxes.
+
 ## 2. Checks (at least five, one meant to break it)
 
 Inputs are **synthetic** deals run against a **synthetic** profile (20,000 Amex, 30,000 Citi, 5,000 Avios; NYC airports; Tokyo #1, Doha #2, Rome #3), except where the Notes column gives another profile. Run with `node tests/check.js`. Results below are from 2026-12-07; all 8 pass. Checks 6–8 were added later, each after a bug we saw in the live feed.

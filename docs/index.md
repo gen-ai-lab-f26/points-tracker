@@ -44,6 +44,8 @@ Baseline: a plain AI chat (ChatGPT, logged out) given the same profile and deal.
 | Meant to break it: top destination, wrong origin (London → Rome) | Partly: called it a good deal, flagged the origin later | Pass |
 | Meant to break it: Sheets stores "10%" as 0.1 (LifeMiles bonus) | Pass on the math (never sees the sheet) | Pass |
 
+Real task: asked to "find me the best deal to fly nyc to bkk in january", ChatGPT returned a $706 cash fare, showed miles only when asked again, and needed a third message with our balances. It then found the same 25,000-mile Etihad award our daily route check had already put in the feed, but could not say which card transfers to Etihad. Points Tracker matched it to the user's Citi points with no prompt.
+
 Checks use synthetic deals and a synthetic profile. On real data, 30 deals from 123 Instagram posts flowed into the live feed, and 22 non-deal emails produced 0 false deals.
 
 ### Outside testers
