@@ -82,9 +82,9 @@ Inputs are **synthetic** deals run against a **synthetic** profile (20,000 Amex,
 
 | Tester (role, not name) | Date | What they tried | Where they got stuck | What we changed |
 | --- | --- | --- | --- | --- |
-| [ ] | [ ] | [ ] | [ ] | [ ] |
-| [ ] | [ ] | [ ] | [ ] | [ ] |
-| [ ] | [ ] | [ ] | [ ] | [ ] |
+| Team member's brother | 2026-12-07 | Used the live app | Did not get stuck. Said the interface is text heavy and not colorful, and wanted more visuals | Not changed yet. More color and visuals are listed as a next step |
+| Friend from the commute, not in the class | 2026-12-07 | Used the live app | Did not get stuck and said it worked great. Also wanted more visuals | Not changed yet. More color and visuals are listed as a next step |
+| NYU student from another class, few miles | 2026-12-07 | Entered his profile and miles | Did not know what to press next. Buttons were small and it was not clear where to click | Not changed yet. Bigger, clearer buttons are the first fix planned |
 
 ## 4. One real failure, and the fix
 
