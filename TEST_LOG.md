@@ -59,7 +59,7 @@ Checks 6–8 change the balances or destinations to match their row in section 2
 
 ## 2. Checks (at least five, one meant to break it)
 
-Inputs are **synthetic** deals run against a **synthetic** profile (20,000 Amex, 30,000 Citi, 5,000 Avios; NYC airports; Tokyo #1, Doha #2, Rome #3), except where the Notes column gives another profile. Run with `node tests/check.js`. Results below are from 2026-12-07; all 8 pass. Checks 6–8 were added later, each after a bug we saw in the live feed.
+Inputs are **synthetic** deals run against a **synthetic** profile (20,000 Amex, 30,000 Citi, 5,000 Avios; NYC airports; Tokyo #1, Doha #2, Rome #3), except where the Notes column gives another profile. Run with `node tests/check.js`. Results below are from 2026-12-07; all 8 pass. Checks 6–8 were added later, each after a bug we saw in the live feed. Check 9 was added on 2026-12-08 after user feedback; all 9 passed that day (run in a browser against the committed `Code.gs`, not with `node`).
 
 | # | Check | Input | Baseline result | Our result | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -71,6 +71,7 @@ Inputs are **synthetic** deals run against a **synthetic** profile (20,000 Amex,
 | 6 | Bonus from a two-word bank, combined with other cards | 15% Capital One → Qatar | Same: 182,000 Avios, bonus on Capital One only. Same 0.7:1 Citi caveat; ended with a question | Pass: 80,000 Capital One → 92,000 with the bonus, + Amex + Citi = 182,000 | Own profile: 50,000 Amex, 40,000 Citi, 80,000 Capital One. Added after the live feed ignored a Capital One bonus ("capital_one" was not read as Capital One) |
 | 7 | Meant to break it: top destination, wrong origin | Cash fare London → Rome (Rome is #3) | Partly: opened with "a good cash deal"; only in section 4 said not to fly NYC to London for it | Pass: score 0, hidden from the feed | Added after a London → Rome fare showed up in the live feed for a NYC user |
 | 8 | Meant to break it: Google Sheets rewrites the bonus | 10% Amex → Avianca LifeMiles, stored by Sheets as the number 0.1 | Same: 22,000 + 30,000 Citi = 52,000. Only tests the math: ChatGPT never sees the sheet | Pass: 20,000 Amex → 22,000 (+10% bonus), + Citi = 52,000 | Added after the live feed showed "0.1%" for this real Dec 2026 bonus, and a second copy of it slipped past the duplicate check |
+| 9 | High taxes and fees push an award down, not out | AA JFK→Tokyo HND, 35,000 + $755 | Not run | Pass: score 40 (was 90 before the fix), still in the feed, "High fees: $755" | Added after user feedback (section 3) |
 
 **Real-data checks (2026-12-07):**
 
@@ -85,6 +86,7 @@ Inputs are **synthetic** deals run against a **synthetic** profile (20,000 Amex,
 | Team member's brother | 2026-12-07 | Used the live app | Did not get stuck. Said the interface is text heavy and not colorful, and wanted more visuals. Also asked for a way to filter deals by domestic and international | Not changed yet. More color, more visuals and the filter are listed as next steps |
 | Friend from the commute, not in the class | 2026-12-07 | Used the live app | Did not get stuck and said it worked great. Also wanted more visuals | Not changed yet. More color and visuals are listed as a next step |
 | NYU student from another class, few miles | 2026-12-07 | Entered his profile and miles | Did not know what to press next. Buttons were small and it was not clear where to click | Not changed yet. Bigger, clearer buttons are the first fix planned |
+| App user, via feedback | 2026-12-08 | Used the deals feed | Not reported. Said deals with high fees should be pushed down because they don't feel like deals as much as the others | Changed Dec 8: awards with $150+ in taxes and fees now rank lower (−15, −30 or −50 points at $150, $300 and $500) and show "High fees: $X". A 57,500 AA + $755 ATL → Athens business award dropped from 105 to 55, below the 70 alert line. Check 9 covers it |
 
 ## 4. One real failure, and the fix
 
