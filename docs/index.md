@@ -84,8 +84,8 @@ Shipped: onboarding (cards, airline miles, airports, ranked destinations), a ran
 
 ## Who did what
 
-Evan Hitchcock: [what he owned]
+Evan Hitchcock: the backend and ideation. Connected the agents that collect deals (Instagram, newsletters, Instinct) to the intake inbox and the Google Sheet, and worked out the transfer-bonus logic: which cards reach which airlines, at what ratio, and how bonuses add up.
 
-Mustafa Mozawalla: [what he owned]
+Mustafa Mozawalla: user testing and the front end. Made sure the site was intuitive and easy to use, and went through every feature and capability so nothing went untested.
 
 Models and tools used: Claude (build assistant), Muse (agent: Instagram watch, newsletter parsing, route searches), Instinct (agent), Next.js on Vercel, Google Apps Script + Sheets + Gmail, PointsYeah, AwardTool and Going (free tiers), GitHub Actions.
