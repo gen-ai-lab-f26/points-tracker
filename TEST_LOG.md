@@ -35,7 +35,7 @@ To catch a deal like this with ChatGPT, you have to ask again whenever deals cha
 
 Points Tracker does the asking:
 
-- It checks 16 sources every 30 minutes: 6 Instagram deal accounts and 10 points blogs.
+- It checks 22+ sources every 30 minutes: 12+ Instagram deal accounts (New York and 7 other US cities, plus worldwide) and 10+ points blogs.
 - It reads points newsletters every hour.
 - It searches award prices for the user's top destinations every morning at 8.
 - It emails the strong matches (a score of 70 or more): an award the user can book to a destination they picked from their home airport, or a transfer bonus on points they hold. The Bangkok deal (their #4 destination) scored 85. Weaker matches wait in the feed.
